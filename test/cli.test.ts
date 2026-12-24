@@ -99,7 +99,7 @@ describe("CLI commands", () => {
     const upToDate = await runCheckUpdate(async () => ({
       ok: true,
       status: 200,
-      json: async () => ({ version: "0.1.0" }),
+      json: async () => ({ version: PACKAGE_VERSION }),
     }));
     expect(upToDate.updateAvailable).toBe(false);
 

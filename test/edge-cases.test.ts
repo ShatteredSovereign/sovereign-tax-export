@@ -6,6 +6,7 @@ import {
   escapeCsvText,
   exportTaxSummary,
   formatCents,
+  PACKAGE_VERSION,
   parseCents,
   resolveTaxLine,
   runCheckUpdate,
@@ -263,7 +264,7 @@ describe("edge-case coverage for sanitize, canonical, validate, adapters, and CL
     expect(taxText.stdout.join("")).toContain("IRS Taxonomy 2026");
 
     // check-update text modes (up-to-date, update-available, error, bad payload)
-    const cuUp = makeIo({}, async () => ({ ok: true, status: 200, json: async () => ({ version: "0.1.0" }) }));
+    const cuUp = makeIo({}, async () => ({ ok: true, status: 200, json: async () => ({ version: PACKAGE_VERSION }) }));
     expect(await runCli(["check-update"], cuUp.io)).toBe(0);
     expect(cuUp.stdout.join("")).toContain("Up to date");
 
