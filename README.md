@@ -1,0 +1,96 @@
+# sovereign-tax-export
+
+Zero-dependency TypeScript library and CLI that converts standardized `TaxSummaryJson` (v1.0) into deterministic, ready-to-import files for major US tax-prep software suites. Built for Grok Build workflows, local CPA pipelines, and Node.js.
+
+![sovereign-tax-export demo](docs/demo.gif)
+
+## Supported US Tax-Prep Adapters
+
+| Format Flag | Software / Standard | Output | Notes |
+|---|---|---|---|
+| `txf` | Tax Exchange Format (TXF v042) | `.txf` (CRLF) | Compliant `V042` header, `TD`/`N<ref>`/`C1`/`L1`/`$<amt>`/`^` records, Form 8949 & 1099 rollups |
+| `ultratax-csv` | UltraTax CS | `.csv` | Account Number, Description, Tax Code, IRS Form Line, Debit, Credit, Net Balance |
+| `ultratax-xlsx` | UltraTax CS | `.xlsx` | Pure-TS OOXML workbook (Sheet 1: `UltraTax TB`, Sheet 2: `Summary & Tie-Out`) |
+| `cch-csv` | CCH ProSystem fx / Axcess | `.csv` | Account, Description, Tax Grouping Code, Tax Line, Balance |
+| `lacerte-csv` | Intuit Lacerte | `.csv` | Account Code, Description, Lacerte Tax Line, IRS Line, Net Amount |
+| `drake-csv` | Drake Tax | `.csv` | Account, Description, Form/Line Code, Amount |
+| `form8949-csv` | IRS Form 8949 / Schedule D | `.csv` | Combined, `short-term`, or `long-term` lots with wash-sale flag, adjustment code, and gain/loss tie-out |
+
+## Versioned IRS Tax-Line Taxonomy (2025 & 2026)
+
+- **Form 1040 Schedule C** (Sole Proprietorship / Disregarded LLC)
+- **Form 1120-S** (S-Corporation, Page 1 + Schedule L)
+- **Form 1065** (Partnership, Page 1 + Guaranteed Payments + Schedule L)
+- **Form 8949 / Schedule D** (Short-term Part I & Long-term Part II dispositions)
+- **Form 1099-NEC / 1099-MISC** summary rollups (versioned thresholds: $600 for 2025, $2,000 for 2026)
+
+## Installation
+
+```bash
+npm install sovereign-tax-export
+```
+
+## CLI Usage
+
+```bash
+# Validate a sealed TaxSummaryJson v1.0 document from sovereign-accounting
+sovereign-tax-export validate summary.json --verify-seal --json
+
+# Export to TXF v042
+sovereign-tax-export export summary.json --format txf --tax-year 2026 --entity-type 1040-sch-c --verify-seal -o return.txf
+
+# Export to UltraTax CS pure-TS .xlsx
+sovereign-tax-export export summary.json --format ultratax-xlsx --tax-year 2026 --entity-type 1120s -o ultratax.xlsx
+
+# Export Form 8949 long-term dispositions
+sovereign-tax-export export summary.json --format form8949-csv --term long-term -o form8949-lt.csv
+
+# Inspect versioned IRS taxonomy mappings
+sovereign-tax-export taxonomy --tax-year 2026 --entity-type 1065
+
+# Manual-only update check (zero background network calls)
+sovereign-tax-export check-update
+```
+
+Alias: `ste` is installed alongside `sovereign-tax-export`.
+
+## Programmatic API
+
+```ts
+import { exportTaxSummary, validateTaxSummary } from "sovereign-tax-export";
+
+const validation = validateTaxSummary(taxSummaryJson, { verifySeal: true });
+const txf = exportTaxSummary(taxSummaryJson, {
+  format: "txf",
+  taxYear: 2026,
+  entityType: "1120s",
+  verifySeal: true,
+});
+```
+
+Pass `{ allowUnsealed: true }` when consuming standalone unsealed `TaxSummaryJson` documents that omit the `integrity` block.
+
+## Benchmark Highlights
+
+Measured on Node.js v24.24.0 (1,000 accounts + 500 Form 8949 dispositions). Full reproducible report in [docs/BENCHMARK.md](docs/BENCHMARK.md).
+
+- Validate + RFC 8785 SHA-256 seal (20 accounts): **0.173 ms**
+- Validate + RFC 8785 SHA-256 seal (1,000 accounts + 500 lots): **4.619 ms**
+- TXF v042 export (1,000 accounts + 500 lots): **5.350 ms**
+- UltraTax / CCH / Lacerte / Drake CSV (1,000 accounts): **6.087 - 6.882 ms**
+- UltraTax pure-TS `.xlsx` (1,000 accounts, 2 sheets): **13.760 ms**
+- Form 8949 CSV (500 lots): **5.810 ms**
+
+## Scope & Limits
+
+- **US tax-prep software adapters only**: for client bookkeeping exports (QuickBooks Desktop IIF, QuickBooks Online CSV, Xero CSV, Generic GL CSV), use [ShatteredSovereign/sovereign-accounting](https://github.com/ShatteredSovereign/sovereign-accounting). For extracting tables from raw PDFs, use [ShatteredSovereign/sovereign-pdf-to-xlsx](https://github.com/ShatteredSovereign/sovereign-pdf-to-xlsx).
+- Tax-line mappings provide deterministic starting import files for CPA review; they do not constitute tax advice or e-file transmission.
+
+## Star & Feedback
+
+- Star on GitHub: https://github.com/ShatteredSovereign/sovereign-tax-export
+- Report a bug or request an adapter: `sovereign-tax-export feedback --bug` or [open an issue](https://github.com/ShatteredSovereign/sovereign-tax-export/issues/new/choose)
+
+## License
+
+MIT
