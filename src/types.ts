@@ -66,7 +66,7 @@ export const TAX_SUMMARY_SCHEMA_VERSION = "1.0" as const;
 export const MAX_PENNY_TOLERANCE_CENTS = 1n;
 
 /** Package version string. */
-export const PACKAGE_VERSION = "0.1.1";
+export const PACKAGE_VERSION = "0.2.0";
 
 /** Entity metadata block inside TaxSummaryJson. */
 export interface TaxSummaryEntity {

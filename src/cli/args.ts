@@ -2,6 +2,7 @@
  * Deterministic CLI argument parser for sovereign-tax-export.
  */
 import { assertExportFormat } from "../formats/dispatch.js";
+import { parseUpdateCommand } from "./update-command.js";
 import { detectBookkeepingFormatHint, detectPdfInputHint, fail } from "../errors.js";
 import { assertEntityType, assertTaxYear } from "../taxonomy/index.js";
 import type { EntityType, Form8949TermFilter, TaxExportFormat, TaxYear } from "../types.js";
@@ -10,7 +11,8 @@ import type { EntityType, Form8949TermFilter, TaxExportFormat, TaxYear } from ".
 export type ParsedCommand =
   | { readonly kind: "help" }
   | { readonly kind: "version" }
-  | { readonly kind: "check-update"; readonly json: boolean }
+  | { readonly kind: "check-update"; readonly json: boolean; readonly apply: boolean; readonly dryRun: boolean }
+  | { readonly kind: "update"; readonly json: boolean; readonly dryRun: boolean }
   | { readonly kind: "feedback"; readonly mode: "bug" | "feature" | "general"; readonly note?: string }
   | {
       readonly kind: "taxonomy";
@@ -192,14 +194,18 @@ function parseFeedbackCommand(tokens: readonly string[]): ParsedCommand {
   return { kind: "feedback", mode, ...(note !== undefined ? { note } : {}) };
 }
 
+const SUBCOMMAND_PARSERS: Readonly<Record<string, (rest: readonly string[]) => ParsedCommand>> = {
+  export: parseExportCommand,
+  validate: parseValidateCommand,
+  taxonomy: parseTaxonomyCommand,
+  "check-update": (rest) => parseUpdateCommand("check-update", rest),
+  update: (rest) => parseUpdateCommand("update", rest),
+  feedback: parseFeedbackCommand,
+};
+
 function parseSubcommand(name: string, rest: readonly string[]): ParsedCommand {
-  if (name === "export") return parseExportCommand(rest);
-  if (name === "validate") return parseValidateCommand(rest);
-  if (name === "taxonomy") return parseTaxonomyCommand(rest);
-  if (name === "check-update") {
-    return { kind: "check-update", json: hasBool(parseFlags(rest).flags, "--json") };
-  }
-  if (name === "feedback") return parseFeedbackCommand(rest);
+  const parser = SUBCOMMAND_PARSERS[name];
+  if (parser !== undefined) return parser(rest);
   return fail("CLI_USAGE_ERROR", 'Unknown command "' + name + '". Run "sovereign-tax-export --help" for usage.');
 }
 

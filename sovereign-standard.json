@@ -1,6 +1,8 @@
 {
   "security": {
-    "allowChildProcess": [],
+    "allowChildProcess": [
+      "src/cli/self-update.ts"
+    ],
     "ignorePromptInjectionPaths": [
       "test/redteam.test.ts"
     ]

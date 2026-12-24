@@ -37,7 +37,7 @@ function makeMemoryIo(files: Record<string, string>, isInteractive = false): {
     fetchImpl: async () => ({
       ok: true,
       status: 200,
-      json: async () => ({ version: "0.2.0" }),
+      json: async () => ({ version: "9.9.9" }),
     }),
   };
   return { io, stdout, stderr, written };

@@ -28,3 +28,28 @@ export async function runCli(argv: readonly string[], io: CliIo): Promise<number
     return 1;
   }
 }
+export {
+  BUILD_AGE_HINT_DAYS,
+  TOOL_RELEASE_DATE,
+  buildAgeDays,
+  buildAgeHintLine,
+  isAgeHintSuppressed,
+  parseIsoDateUtc,
+  type BuildAgeHintInput,
+} from "./update-notice.js";
+export {
+  applyUpdate,
+  classifyInstallPath,
+  detectInstallMode,
+  detectLocalPackageManager,
+  isGlobalInstall,
+  spawnTarget,
+  upgradeCommandFor,
+  type ApplyUpdateOptions,
+  type CommandRunner,
+  type InstallDetectInput,
+  type InstallMode,
+  type PackageManager,
+  type UpdateOutcome,
+} from "./self-update.js";
+export { executeUpdateCommand, type UpdateCommandIo, type UpdateCommandOptions } from "./update-command.js";

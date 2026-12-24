@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.0 - 2026-12-24
+- Zero-telemetry offline build-age hint: bakes release date `2026-12-24` into the build and emits one stderr line suggesting `sovereign-tax-export check-update` on interactive TTYs once a build is >90 days old (silent in CI, pipes, `--json`, `--format=json`, `--quiet`, or with `NO_UPDATE_NOTIFIER`; zero network calls, watchers, or state files).
+- Explicit opt-in `update` and `check-update --apply` commands (with `--dry-run` and `--json`): detects global npm/pnpm/yarn/bun installs and upgrades via direct argument list (no shell), while leaving local `node_modules`, `npx` caches, and source checkouts untouched and printing the exact upgrade command.
+
 ## 0.1.1 - 2026-12-24
 - Patch release with no code or behavior changes beyond the version number. It lets the GitHub Actions release workflow publish to npm through OIDC Trusted Publishing, with provenance.
 - The CLI test and smoke test now compare `--version` with the version in `package.json` instead of a hardcoded `0.1.0`, and the check-update tests that mock an up-to-date registry now return `PACKAGE_VERSION` instead of `0.1.0`, so the equal-version path stays covered after a version bump.

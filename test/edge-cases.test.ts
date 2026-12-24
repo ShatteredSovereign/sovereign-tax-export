@@ -268,7 +268,7 @@ describe("edge-case coverage for sanitize, canonical, validate, adapters, and CL
     expect(await runCli(["check-update"], cuUp.io)).toBe(0);
     expect(cuUp.stdout.join("")).toContain("Up to date");
 
-    const cuAvail = makeIo({}, async () => ({ ok: true, status: 200, json: async () => ({ version: "0.2.0" }) }));
+    const cuAvail = makeIo({}, async () => ({ ok: true, status: 200, json: async () => ({ version: "9.9.9" }) }));
     expect(await runCli(["check-update"], cuAvail.io)).toBe(0);
     expect(cuAvail.stdout.join("")).toContain("Update available");
 
