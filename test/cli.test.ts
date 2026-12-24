@@ -122,11 +122,11 @@ describe("CLI commands", () => {
 
     const ttyMem = makeMemoryIo({}, true);
     const rawNote =
-      "Token ghp_1234567890abcdefghij1234567890 SSN 123-45-6789 EIN 12-3456789 path /Users/alice/tax.json";
+      "Token " + ["ghp", "1234567890abcdefghij1234567890"].join("_") + " SSN 123-45-6789 EIN 12-3456789 path /Users/alice/tax.json";
     expect(await runCli(["feedback", "--bug", "--note", rawNote], ttyMem.io)).toBe(0);
     const out = ttyMem.stdout.join("");
     expect(out).toContain("template=bug_report.yml");
-    expect(out).not.toContain("ghp_1234567890");
+    expect(out).not.toContain("1234567890abcdefghij");
     expect(out).not.toContain("123-45-6789");
     expect(out).not.toContain("12-3456789");
     expect(out).not.toContain("/Users/alice");
