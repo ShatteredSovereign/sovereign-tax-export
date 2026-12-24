@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   buildFeedbackUrl,
+  PACKAGE_VERSION,
   redactSensitiveText,
   runCheckUpdate,
   runCli,
@@ -48,7 +49,7 @@ describe("CLI commands", () => {
     const mem = makeMemoryIo({ "summary.json": sample }, true);
 
     expect(await runCli(["--version"], mem.io)).toBe(0);
-    expect(mem.stdout.join("")).toContain("0.1.0");
+    expect(mem.stdout.join("").trim()).toBe(PACKAGE_VERSION);
 
     const helpMem = makeMemoryIo({}, true);
     expect(await runCli(["--help"], helpMem.io)).toBe(0);
@@ -98,7 +99,7 @@ describe("CLI commands", () => {
     const upToDate = await runCheckUpdate(async () => ({
       ok: true,
       status: 200,
-      json: async () => ({ version: "0.1.0" }),
+      json: async () => ({ version: PACKAGE_VERSION }),
     }));
     expect(upToDate.updateAvailable).toBe(false);
 
