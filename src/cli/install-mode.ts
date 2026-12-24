@@ -52,9 +52,9 @@ function pathsForPath(p: string): path.PlatformPath {
 }
 
 function stripTrailingSlashes(value: string): string {
-  let end = value.length;
-  while (end > 0 && value.charCodeAt(end - 1) === 47) end -= 1;
-  return value.slice(0, end);
+  let out = value;
+  while (out.endsWith("/")) out = out.slice(0, -1);
+  return out;
 }
 
 function modeFromGlobalPrefix(normalized: string, env: InstallDetectInput["env"]): InstallMode | null {
@@ -64,10 +64,9 @@ function modeFromGlobalPrefix(normalized: string, env: InstallDetectInput["env"]
     [env["BUN_INSTALL"], "global-bun"],
   ];
   for (const [prefix, mode] of prefixes) {
-    if (prefix === undefined || prefix === "") continue;
-    const base = stripTrailingSlashes(normalizePath(prefix));
-    const underPrefix = normalized.startsWith(base + "/") ? normalized.slice(base.length + 1) : "";
-    if (/^(?:lib\/)?node_modules\//.test(underPrefix)) return mode;
+    if (!prefix) continue;
+    const base = stripTrailingSlashes(normalizePath(prefix)) + "/";
+    if (normalized.startsWith(base) && /^(?:lib\/)?node_modules\//.test(normalized.slice(base.length))) return mode;
   }
   return null;
 }
