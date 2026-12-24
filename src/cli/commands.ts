@@ -14,7 +14,9 @@ import {
 } from "../types.js";
 import { validateTaxSummary } from "../validate.js";
 import type { ParsedCommand } from "./args.js";
-import { runCheckUpdate, type FetchLike } from "./check-update.js";
+import type { FetchLike } from "./check-update.js";
+import type { CommandRunner } from "./self-update.js";
+import { executeUpdateCommand } from "./update-command.js";
 import { formatFeedbackOutput } from "./feedback.js";
 
 const REPO_URL = "https://github.com/ShatteredSovereign/sovereign-tax-export";
@@ -27,6 +29,9 @@ export interface CliIo {
   readonly readTextFile: (path: string) => string;
   readonly writeFile: (path: string, data: string | Uint8Array) => void;
   readonly fetchImpl?: FetchLike;
+  readonly scriptPath?: string;
+  readonly env?: Readonly<Record<string, string | undefined>>;
+  readonly commandRunner?: CommandRunner;
 }
 
 /** Builds CLI help text (includes Star + Feedback links only in interactive terminals). */
@@ -38,7 +43,8 @@ export function formatHelpText(isInteractive: boolean): string {
     "  sovereign-tax-export export <input.json> --format <fmt> [options]",
     "  sovereign-tax-export validate <input.json> [--verify-seal] [--allow-unsealed] [--json]",
     "  sovereign-tax-export taxonomy [--tax-year 2025|2026] [--entity-type 1040-sch-c|1120s|1065] [--json]",
-    "  sovereign-tax-export check-update [--json]",
+    "  sovereign-tax-export check-update [--apply] [--dry-run] [--json]",
+    "  sovereign-tax-export update [--dry-run] [--json]",
     "  sovereign-tax-export feedback [--bug|--feature] [--note <text>]",
     "",
     "Formats: " + SUPPORTED_EXPORT_FORMATS.join(", "),
@@ -163,24 +169,14 @@ function handleTaxonomy(cmd: Extract<ParsedCommand, { kind: "taxonomy" }>, io: C
   return 0;
 }
 
-async function handleCheckUpdate(
-  cmd: Extract<ParsedCommand, { kind: "check-update" }>,
+async function handleUpdate(
+  cmd: Extract<ParsedCommand, { kind: "check-update" | "update" }>,
   io: CliIo,
 ): Promise<number> {
-  const res = await runCheckUpdate(io.fetchImpl);
-  if (cmd.json) {
-    io.writeStdout(JSON.stringify(res, null, 2) + "\n");
-    return res.error === undefined ? 0 : 1;
-  }
-  if (res.error !== undefined) {
-    io.writeStderr("Update check failed: " + res.error + "\n");
-    return 1;
-  }
-  const status = res.updateAvailable
-    ? "Update available: " + res.currentVersion + " -> " + String(res.latestVersion)
-    : "Up to date: v" + res.currentVersion;
-  io.writeStdout(status + "\n");
-  return 0;
+  return executeUpdateCommand(
+    { apply: cmd.kind === "update" ? true : cmd.apply, dryRun: cmd.dryRun, json: cmd.json },
+    io,
+  );
 }
 
 /** Dispatches a parsed CLI command using the supplied I/O interface. */
@@ -201,5 +197,5 @@ export async function executeCommand(cmd: ParsedCommand, io: CliIo): Promise<num
   if (cmd.kind === "export") return handleExport(cmd, io);
   if (cmd.kind === "validate") return handleValidate(cmd, io);
   if (cmd.kind === "taxonomy") return handleTaxonomy(cmd, io);
-  return handleCheckUpdate(cmd, io);
+  return handleUpdate(cmd, io);
 }

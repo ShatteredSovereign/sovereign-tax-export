@@ -1,6 +1,6 @@
 {
   "name": "sovereign-tax-export",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Zero-dependency TypeScript US tax-prep export adapters (.txf v042, UltraTax CSV/XLSX, CCH, Lacerte, Drake, Form 8949) for TaxSummaryJson v1.0, Grok Build, and Node.js.",
   "license": "MIT",
   "author": "Tyler Tolbert",

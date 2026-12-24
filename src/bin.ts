@@ -4,11 +4,14 @@
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { runCli } from "./cli/index.js";
+import { buildAgeHintLine, TOOL_RELEASE_DATE } from "./cli/update-notice.js";
+import { PACKAGE_VERSION } from "./types.js";
 
-const isCi = process.env["CI"] === "true" || process.env["CI"] === "1";
+const argv = process.argv.slice(2);
+const isCi = Boolean(process.env["CI"] && process.env["CI"] !== "false" && process.env["CI"] !== "0");
 const isInteractive = Boolean(process.stdout.isTTY) && !isCi;
 
-const exitCode = await runCli(process.argv.slice(2), {
+const exitCode = await runCli(argv, {
   isInteractive,
   writeStdout: (data) => {
     process.stdout.write(data);
@@ -20,6 +23,20 @@ const exitCode = await runCli(process.argv.slice(2), {
   writeFile: (path, data) => {
     writeFileSync(path, data);
   },
+  ...(process.argv[1] !== undefined ? { scriptPath: process.argv[1] } : {}),
+  env: process.env,
 });
+
+// Offline build-age hint: stderr only, interactive terminals only, zero network calls.
+const ageHint = buildAgeHintLine({
+  toolName: "sovereign-tax-export",
+  version: PACKAGE_VERSION,
+  releaseDate: TOOL_RELEASE_DATE,
+  now: new Date(),
+  isStderrTty: Boolean(process.stderr.isTTY),
+  argv,
+  env: process.env,
+});
+if (ageHint !== null) process.stderr.write(ageHint + "\n");
 
 process.exitCode = exitCode;

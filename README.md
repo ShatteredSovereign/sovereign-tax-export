@@ -48,8 +48,9 @@ sovereign-tax-export export summary.json --format form8949-csv --term long-term 
 # Inspect versioned IRS taxonomy mappings
 sovereign-tax-export taxonomy --tax-year 2026 --entity-type 1065
 
-# Manual-only update check (zero background network calls)
+# Manual-only update check and opt-in global upgrade (zero background network calls)
 sovereign-tax-export check-update
+sovereign-tax-export update --dry-run
 ```
 
 Alias: `ste` is installed alongside `sovereign-tax-export`.
