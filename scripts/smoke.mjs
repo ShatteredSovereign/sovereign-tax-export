@@ -89,7 +89,7 @@ try {
     });
 
   const version = run(["--version"]).trim();
-  if (version !== "0.1.0") throw new Error("Unexpected version: " + version);
+  if (version !== JSON.parse(readFileSync("package.json", "utf8")).version) throw new Error("Unexpected version: " + version);
 
   const valOut = JSON.parse(run(["validate", inputPath, "--verify-seal", "--json"]));
   if (!valOut.valid || !valOut.sealVerified) throw new Error("Validation failed");
