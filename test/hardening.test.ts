@@ -42,6 +42,10 @@ describe("failure-mode hardening regressions", () => {
     expect(() => writeOutputFileAtomic(linkFile, "x")).toThrow(/symbolic link/);
     expect(() => readInputFileSafe(realFile, Number.NaN)).toThrow(/finite positive/);
     expect(() => readInputFileSafe(dir)).toThrow(/not a regular file/);
+    expect(readInputFileSafe(realFile)).toBe("{}");
+    expect(() => readInputFileSafe(realFile, 1)).toThrow(/exceeds maximum allowed size/);
+    expect(() => writeOutputFileAtomic(dir, new Uint8Array([1, 2]))).toThrow();
+    expect(readdirSync(dir).filter((f) => f.endsWith(".tmp"))).toEqual([]);
 
     const outPath = path.join(dir, "out.csv");
     writeOutputFileAtomic(outPath, "a,b\n1,2\n");
