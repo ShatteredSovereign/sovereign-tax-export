@@ -4,7 +4,7 @@
  */
 import { verifyUnknownSeal } from "./canonical.js";
 import { fail } from "./errors.js";
-import { absBigInt, assertSafeObjectKeys, parseCents } from "./sanitize.js";
+import { absBigInt, assertSafeObjectKeys, isValidCalendarDate, parseCents } from "./sanitize.js";
 import {
   MAX_PENNY_TOLERANCE_CENTS,
   TAX_SUMMARY_SCHEMA_VERSION,
@@ -41,8 +41,8 @@ function getCentsField(obj: Record<string, unknown>, key: string, path: string):
 }
 
 function assertIsoDate(value: unknown, field: string): string {
-  if (typeof value !== "string" || !ISO_DATE_RE.test(value)) {
-    fail("INVALID_SCHEMA", 'Field "' + field + '" must be a YYYY-MM-DD date string');
+  if (typeof value !== "string" || !ISO_DATE_RE.test(value) || !isValidCalendarDate(value)) {
+    fail("INVALID_SCHEMA", 'Field "' + field + '" must be a valid YYYY-MM-DD calendar date');
   }
   return value;
 }
