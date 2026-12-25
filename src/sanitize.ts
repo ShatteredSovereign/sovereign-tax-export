@@ -12,7 +12,7 @@ const DANGEROUS_KEYS: ReadonlySet<string> = new Set([
 
 const MAX_WALK_DEPTH = 64;
 const CENTS_RE = /^-?\d+$/;
-const FORMULA_PREFIX_RE = /^[=+\-@\t\r]/;
+const FORMULA_PREFIX_RE = /^\s*[=+\-@]|^[\t\r]/;
 
 const ASCII_BS = 8;
 const ASCII_VT = 11;
@@ -163,4 +163,11 @@ export function formatCents(cents: bigint): string {
 /** Returns the absolute value of a bigint. */
 export function absBigInt(value: bigint): bigint {
   return value < 0n ? -value : value;
+}
+
+/** Returns true when an ISO YYYY-MM-DD string represents a real calendar date. */
+export function isValidCalendarDate(iso: string): boolean {
+  const [y, m, d] = iso.split("-").map(Number);
+  const dt = new Date(Date.UTC(y ?? 0, (m ?? 0) - 1, d ?? 0));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() + 1 === m && dt.getUTCDate() === d;
 }

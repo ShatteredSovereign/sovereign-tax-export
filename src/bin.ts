@@ -2,7 +2,7 @@
 /**
  * Executable CLI wrapper for sovereign-tax-export (and alias ste).
  */
-import { readFileSync, writeFileSync } from "node:fs";
+import { readInputFileSafe, writeOutputFileAtomic } from "./cli/fs-safe.js";
 import { runCli } from "./cli/index.js";
 import { buildAgeHintLine, TOOL_RELEASE_DATE } from "./cli/update-notice.js";
 import { PACKAGE_VERSION } from "./types.js";
@@ -19,9 +19,9 @@ const exitCode = await runCli(argv, {
   writeStderr: (text) => {
     process.stderr.write(text);
   },
-  readTextFile: (path) => readFileSync(path, "utf8"),
+  readTextFile: (path) => readInputFileSafe(path),
   writeFile: (path, data) => {
-    writeFileSync(path, data);
+    writeOutputFileAtomic(path, data);
   },
   ...(process.argv[1] !== undefined ? { scriptPath: process.argv[1] } : {}),
   env: process.env,
