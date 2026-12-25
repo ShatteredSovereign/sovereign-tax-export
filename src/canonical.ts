@@ -71,7 +71,9 @@ export function sha256Hex(payload: string): string {
 }
 
 function stripIntegrity(doc: object): Record<string, unknown> {
-  const copy: Record<string, unknown> = {};
+  // Null prototype: an own "__proto__" key must be copied as data, not applied as the
+  // prototype, so the seal covers it and verification never throws on it (FM-014).
+  const copy: Record<string, unknown> = Object.create(null) as Record<string, unknown>;
   for (const [key, value] of Object.entries(doc)) {
     if (key !== "integrity" && value !== undefined) {
       copy[key] = value;

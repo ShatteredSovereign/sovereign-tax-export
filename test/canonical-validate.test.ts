@@ -35,6 +35,28 @@ describe("canonicalize & seal verification", () => {
   });
 });
 
+  it("covers an own __proto__ key in the seal and never throws on it (FM-014)", () => {
+    const doc = makeSampleTaxSummary();
+    const withPrimitive = JSON.parse(
+      JSON.stringify(doc).replace(/}$/, ',"__proto__":"s"}'),
+    ) as typeof doc;
+    expect(Object.prototype.hasOwnProperty.call(withPrimitive, "__proto__")).toBe(true);
+    expect(verifyTaxSummarySeal(withPrimitive)).toBe(false);
+
+    const withObject = JSON.parse(
+      JSON.stringify(doc).replace(/}$/, ',"__proto__":{"zz":1}}'),
+    ) as typeof doc;
+    expect(() => verifyTaxSummarySeal(withObject)).not.toThrow();
+    expect(verifyTaxSummarySeal(withObject)).toBe(false);
+
+    const resealed = sealTaxSummary(withPrimitive);
+    expect(verifyTaxSummarySeal(resealed)).toBe(true);
+    const strippedBack = JSON.parse(JSON.stringify(resealed)) as Record<string, unknown>;
+    delete strippedBack["__proto__"];
+    expect(verifyTaxSummarySeal(strippedBack as unknown as typeof doc)).toBe(false);
+    expect(({} as Record<string, unknown>)["zz"]).toBeUndefined();
+  });
+
 describe("validateTaxSummary", () => {
   it("validates a sealed balanced TaxSummaryJson v1.0", () => {
     const doc = makeSampleTaxSummary();
