@@ -28,8 +28,13 @@ const FORM_990_TABLE: readonly TaxLineMapping[] = buildTaxonomyTable([
   ["expense.interest", "X", "990", "Part IX Line 20", "Interest", "0", "990-9-20", "990.IX.20", "N9.20", "990-IX-20", "TA-990-20", "PC-990-20"],
   ["expense.depreciation", "X", "990", "Part IX Line 22", "Depreciation, depletion, and amortization", "0", "990-9-22", "990.IX.22", "N9.22", "990-IX-22", "TA-990-22", "PC-990-22"],
   ["income_statement.expenses", "X", "990", "Part IX Line 24e", "Other expenses", "0", "990-9-24E", "990.IX.24E", "N9.24E", "990-IX-24E", "TA-990-24E", "PC-990-24E"],
+  ["expense.program_services", "X", "990", "Part IX Line 25 Col B", "Program service expenses", "0", "990-9-25B", "990.IX.25B", "N9.25B", "990-IX-25B", "TA-990-25B", "PC-990-25B"],
+  ["expense.management_general", "X", "990", "Part IX Line 25 Col C", "Management and general expenses", "0", "990-9-25C", "990.IX.25C", "N9.25C", "990-IX-25C", "TA-990-25C", "PC-990-25C"],
+  ["expense.fundraising_expense", "X", "990", "Part IX Line 25 Col D", "Fundraising expenses", "0", "990-9-25D", "990.IX.25D", "N9.25D", "990-IX-25D", "TA-990-25D", "PC-990-25D"],
   ["balance_sheet.assets", "A", "990", "Part X Line 16", "Total assets", "0", "990-10-16", "990.X.16", "N10.16", "990-X-16", "TA-990-X16", "PC-990-X16"],
   ["balance_sheet.liabilities", "L", "990", "Part X Line 26", "Total liabilities", "0", "990-10-26", "990.X.26", "N10.26", "990-X-26", "TA-990-X26", "PC-990-X26"],
+  ["balance_sheet.net_assets_without_donor_restrictions", "E", "990", "Part X Line 27", "Net assets without donor restrictions", "0", "990-10-27", "990.X.27", "N10.27", "990-X-27", "TA-990-X27", "PC-990-X27"],
+  ["balance_sheet.net_assets_with_donor_restrictions", "E", "990", "Part X Line 28", "Net assets with donor restrictions", "0", "990-10-28", "990.X.28", "N10.28", "990-X-28", "TA-990-X28", "PC-990-X28"],
   ["balance_sheet.equity", "E", "990", "Part X Line 32", "Total net assets or fund balances", "0", "990-10-32", "990.X.32", "N10.32", "990-X-32", "TA-990-X32", "PC-990-X32"],
 ]);
 

@@ -20,7 +20,15 @@ export type TaxExportErrorCode =
   | "STORAGE_ERROR"
   | "CLI_USAGE_ERROR"
   | "MALFORMED_ROW"
-  | "K1_CROSSFOOT_MISMATCH";
+  | "K1_CROSSFOOT_MISMATCH"
+  | "INVALID_EIN"
+  | "INVALID_SSN"
+  | "INVALID_TIN"
+  | "INVALID_TIN_LAST4"
+  | "FORM_990_TIE_OUT"
+  | "FORM_1041_DNI"
+  | "FORM_1041_EXEMPTION"
+  | "TXF_UNMAPPED_AMOUNT";
 
 /** Bookkeeping formats handled by sovereign-accounting rather than sovereign-tax-export. */
 const BOOKKEEPING_FORMATS: ReadonlySet<string> = new Set([

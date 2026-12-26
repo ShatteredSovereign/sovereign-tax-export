@@ -9,6 +9,9 @@ src/
   canonical.ts         # RFC 8785 canonical JSON + SHA-256 integrity seal verification
   sanitize.ts          # Prototype-pollution guard, formula/CSV/TXF neutralization, bigint cents
   validate.ts          # Schema, seal, rollup/totals tie-out, and penny-tolerance validation
+  validate-tin.ts      # Strict EIN / SSN / TIN format validation
+  validate-completeness.ts # Form 990 Part IX/X and Form 1041 DNI / exemption checks
+  validate-extended.ts # Identifier and completeness hooks for TaxSummaryJson
   taxonomy/
     types.ts           # Versioned IRS tax-line mapping interfaces
     sch-c.ts           # IRS Form 1040 Schedule C (2025, 2026)
@@ -22,7 +25,7 @@ src/
     supplemental.ts    # Form 8949 / Schedule D and Form 1099-NEC / 1099-MISC (2025, 2026)
     tables.ts          # Entity-to-taxonomy loader registry
     index.ts           # Taxonomy lookup and unmapped fallback resolution
-  k1/                  # Structured Form 1065 / 1120-S K-1 import, export, and cross-foot
+  k1/                  # Structured Form 1065 / 1120-S / 1041 K-1 import, export, and cross-foot
     parse.ts           # K-1 import dispatcher and package summary
     parse-json.ts      # Fail-closed K-1 JSON field parsing
     parse-csv.ts       # Fail-closed K-1 CSV package assembly

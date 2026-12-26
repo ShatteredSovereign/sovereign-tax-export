@@ -9,7 +9,7 @@ const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const PERCENT_RE = /^\d{1,3}(?:\.\d{1,4})?$/;
 const VALID_TERMS: ReadonlySet<string> = new Set(["short-term", "long-term"]);
 const VALID_1099_TYPES: ReadonlySet<string> = new Set(["1099-NEC", "1099-MISC"]);
-const VALID_K1_TYPES: ReadonlySet<string> = new Set(["1120-S", "1065"]);
+const VALID_K1_TYPES: ReadonlySet<string> = new Set(["1120-S", "1065", "1041"]);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -109,7 +109,7 @@ export function validateW2Summaries(raw: unknown): number {
 function validateOneK1(item: unknown, p: string): void {
   if (!isRecord(item)) fail("INVALID_SCHEMA", p + " must be an object");
   if (typeof item["formType"] !== "string" || !VALID_K1_TYPES.has(item["formType"])) {
-    fail("INVALID_SCHEMA", p + '.formType must be "1120-S" or "1065"');
+    fail("INVALID_SCHEMA", p + '.formType must be "1120-S", "1065", or "1041"');
   }
   getString(item, "recipientName", p + ".recipientName");
   const pct = getString(item, "ownershipPercent", p + ".ownershipPercent").trim();

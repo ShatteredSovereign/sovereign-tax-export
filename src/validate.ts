@@ -11,6 +11,7 @@ import {
   type ValidationOptions,
   type ValidationResult,
 } from "./types.js";
+import { validateExtendedTaxSummary } from "./validate-extended.js";
 import {
   validateDispositions,
   validateForm1099s,
@@ -224,6 +225,7 @@ export function validateTaxSummary(
     fail("INVALID_SCHEMA", "TaxSummaryJson root must be a plain object");
   }
   validateHeader(input);
+  validateExtendedTaxSummary(input);
   const totalsObj = input["totals"];
   const rollups = input["rollups"];
   if (!isRecord(totalsObj) || !Array.isArray(rollups) || !isRecord(input["ajeSummary"])) {

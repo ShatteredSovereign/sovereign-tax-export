@@ -30,7 +30,7 @@ Zero-dependency TypeScript library and CLI that converts standardized `TaxSummar
 - **Form 990** (Exempt Organization; TXF v042 has no 990 refs, so `txfRef` is 0)
 - **Form 8949 / Schedule D** (Short-term Part I & Long-term Part II dispositions)
 - **Form 1099-NEC / 1099-MISC** summary rollups (versioned thresholds: $600 for 2025, $2,000 for 2026)
-- **Schedule K-1** structured import/export for Form 1065 and Form 1120-S with integer-cent cross-footing
+- **Schedule K-1** structured import/export for Form 1065, Form 1120-S, and Form 1041 with integer-cent cross-footing
 
 Full IRS line and TXF v042 documentation: [docs/TAXONOMY.md](docs/TAXONOMY.md).
 

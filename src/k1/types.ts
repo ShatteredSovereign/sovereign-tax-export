@@ -1,5 +1,5 @@
 /**
- * Structured Schedule K-1 package types for Form 1065 and Form 1120-S.
+ * Structured Schedule K-1 package types for Form 1065, Form 1120-S, and Form 1041.
  * All money amounts are integer-cent strings.
  */
 import type { ScheduleK1FormType, TaxYear } from "../types.js";

@@ -99,6 +99,7 @@ interface AdapterPayload {
   readonly content: string | Uint8Array;
   readonly recordCount: number;
   readonly unmappedCategories: readonly string[];
+  readonly skippedUnmappedCount?: number;
   readonly tieOut: ExportTieOut;
 }
 

@@ -56,8 +56,9 @@ export function formatHelpText(isInteractive: boolean): string {
     "  --attest-role <role> --tax-year 2025|2026 --entity-type <type> --term all|short-term|long-term",
     "  --export-date YYYY-MM-DD --verify-seal --allow-unsealed --penny-tolerance --skip-balance-sheet --json",
     "",
-    "K-1: structured Form 1065 and Form 1120-S packages; cross-foots partner/shareholder",
-    "  box amounts to Schedule K and requires allocation percentages to sum to 100.00%.",
+    "K-1: structured Form 1065, Form 1120-S, and Form 1041 packages; cross-foots",
+    "  partner/shareholder/beneficiary box amounts to Schedule K and requires",
+    "  allocation percentages to sum to 100.00%.",
     "Diagnose: reports unmapped accounts, balance-sheet / Schedule L / K-1 tie-out,",
     "  truncated adapter fields, and fails closed on malformed rows.",
   ];
