@@ -41,6 +41,13 @@ describe("IRS tax-line taxonomy (2025 & 2026)", () => {
     const unknown = resolveTaxLine("custom.unmapped_bucket", "X", 2026, "1040-sch-c");
     expect(unknown.mapped).toBe(false);
     expect(unknown.irsLine).toBe("UNMAPPED");
+    expect(unknown.memoOnly).toBe(false);
+
+    const schCMemo = resolveTaxLine("balance_sheet.assets", "A", 2026, "1040-sch-c");
+    expect(schCMemo.memoOnly).toBe(true);
+    expect(schCMemo.txfRef).toBe(0);
+    expect(resolveTaxLine("expense.depreciation", "X", 2026, "1040-sch-e").memoOnly).toBe(false);
+    expect(resolveTaxLine("expense.depreciation", "X", 2026, "1040-sch-f").memoOnly).toBe(false);
   });
 
   it("provides versioned Form 8949 and Form 1099-NEC/MISC mappings with 2025 vs 2026 thresholds", () => {

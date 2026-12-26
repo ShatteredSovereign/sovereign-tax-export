@@ -18,6 +18,8 @@ export interface TaxLineMapping {
   readonly taxActCode: string;
   readonly proConnectCode: string;
   readonly mapped: boolean;
+  /** True when the line is an intentional non-TXF memo (for example Schedule C balance-sheet memos). */
+  readonly memoOnly: boolean;
 }
 
 /** Form 8949 / Schedule D TXF and box mapping for capital dispositions. */
@@ -63,21 +65,30 @@ export type TaxLineSpec = readonly [
   proConnectCode?: string,
 ];
 
+/** True for intentional 1040 Schedule memo IRS lines that TXF v042 is not expected to carry. */
+export function isMemoOnlyIrsLine(irsForm: string, irsLine: string, txfRef: number): boolean {
+  return txfRef === 0 && irsForm.startsWith("1040 Sch ") && irsLine.startsWith("Memo-");
+}
+
 /** Builds a readonly array of TaxLineMapping entries from compact tuple definitions. */
 export function buildTaxonomyTable(specs: readonly TaxLineSpec[]): readonly TaxLineMapping[] {
-  return specs.map((s) => ({
-    category: s[0],
-    accountClass: s[1],
-    irsForm: s[2],
-    irsLine: s[3],
-    description: s[4],
-    txfRef: Number.parseInt(s[5], 10),
-    ultraTaxCode: s[6],
-    cchGroupCode: s[7],
-    lacerteCode: s[8],
-    drakeCode: s[9],
-    taxActCode: s[10],
-    proConnectCode: s[11] ?? s[8],
-    mapped: true,
-  }));
+  return specs.map((s) => {
+    const txfRef = Number.parseInt(s[5], 10);
+    return {
+      category: s[0],
+      accountClass: s[1],
+      irsForm: s[2],
+      irsLine: s[3],
+      description: s[4],
+      txfRef,
+      ultraTaxCode: s[6],
+      cchGroupCode: s[7],
+      lacerteCode: s[8],
+      drakeCode: s[9],
+      taxActCode: s[10],
+      proConnectCode: s[11] ?? s[8],
+      mapped: true,
+      memoOnly: isMemoOnlyIrsLine(s[2], s[3], txfRef),
+    };
+  });
 }

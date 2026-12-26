@@ -209,8 +209,8 @@ describe("expansion coverage for K-1, diagnostics, and CLI branches", () => {
       entityType: "1040-sch-c",
       verifySeal: true,
     });
-    expect(schCTxf.passed).toBe(false);
-    expect(schCTxf.skippedUnmappedCount).toBeGreaterThan(0);
+    expect(schCTxf.passed).toBe(true);
+    expect(schCTxf.skippedUnmappedCount).toBe(0);
 
     const broken = sealTaxSummary({ ...doc, totals: { ...doc.totals, totalAssetsCents: "1" } });
     const bad = collectRoundTripDiagnostics(broken, {

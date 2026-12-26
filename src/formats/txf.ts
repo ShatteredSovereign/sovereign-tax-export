@@ -30,6 +30,14 @@ export interface TxfUnmappedLine {
   readonly reason: "unmapped" | "txf-ref-zero" | "unmapped-1099";
 }
 
+/** One intentional memo line omitted from TXF v042 without failing the tie-out. */
+export interface TxfMemoLine {
+  readonly source: "rollup";
+  readonly category: string;
+  readonly amountCents: string;
+  readonly reason: "memo-only";
+}
+
 function isoToTxfDate(isoDate: string): string {
   const parts = isoDate.split("-");
   return (parts[1] ?? "01") + "/" + (parts[2] ?? "01") + "/" + (parts[0] ?? "2025");
@@ -56,6 +64,7 @@ interface RollupEmitState {
   count: number;
   unmapped: string[];
   skipped: TxfUnmappedLine[];
+  memo: TxfMemoLine[];
   debit: bigint;
   credit: bigint;
   sourceNet: bigint;
@@ -90,6 +99,15 @@ function emitOrSkipRollup(
     return;
   }
   if (mapping.txfRef === 0) {
+    if (mapping.memoOnly) {
+      state.memo.push({
+        source: "rollup",
+        category: rollup.category,
+        amountCents: rNet.toString(),
+        reason: "memo-only",
+      });
+      return;
+    }
     recordSkip(state, rollup.category, rNet, "txf-ref-zero");
     return;
   }
@@ -108,6 +126,7 @@ function pushRollups(
     count: 0,
     unmapped: [],
     skipped: [],
+    memo: [],
     debit: 0n,
     credit: 0n,
     sourceNet: 0n,
@@ -170,7 +189,7 @@ function push1099Records(
   return count;
 }
 
-function skippedNonZeroCount(lines: readonly TxfUnmappedLine[]): number {
+function skippedNonZeroCount(lines: readonly { readonly amountCents: string }[]): number {
   let count = 0;
   for (const line of lines) {
     if (line.amountCents !== "0") count += 1;
@@ -185,6 +204,8 @@ export interface TxfAdapterOutput {
   readonly unmappedCategories: readonly string[];
   readonly unmappedLines: readonly TxfUnmappedLine[];
   readonly skippedUnmappedCount: number;
+  readonly memoLines: readonly TxfMemoLine[];
+  readonly skippedMemoCount: number;
   readonly sourceTotalDebitCents: bigint;
   readonly sourceTotalCreditCents: bigint;
   readonly sourceNetAmountCents: bigint;
@@ -206,6 +227,7 @@ export function renderTxf(
   const f1099Count = push1099Records(lines, doc.form1099s ?? [], taxYear, rolled.skipped);
   const imbalance = absBigInt(rolled.debit - rolled.credit);
   const skippedUnmappedCount = skippedNonZeroCount(rolled.skipped);
+  const skippedMemoCount = skippedNonZeroCount(rolled.memo);
   const sourceBalanced = imbalance === 0n;
   return {
     content: lines.join(CRLF) + CRLF,
@@ -213,6 +235,8 @@ export function renderTxf(
     unmappedCategories: rolled.unmapped,
     unmappedLines: rolled.skipped,
     skippedUnmappedCount,
+    memoLines: rolled.memo,
+    skippedMemoCount,
     sourceTotalDebitCents: rolled.debit,
     sourceTotalCreditCents: rolled.credit,
     sourceNetAmountCents: rolled.sourceNet,

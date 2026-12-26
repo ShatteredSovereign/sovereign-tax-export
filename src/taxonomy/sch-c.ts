@@ -1,6 +1,8 @@
 /**
  * Versioned IRS Form 1040 Schedule C (Sole Proprietorship / Disregarded LLC)
  * tax-line taxonomy for 2025 and 2026 with TXF v042 references and US CPA suite codes.
+ * Balance-sheet rows are Memo-* lines with txfRef 0: Schedule C is an income statement,
+ * so those amounts are tracked as memoOnly and omitted from TXF emission.
  */
 import { buildTaxonomyTable, type TaxLineMapping } from "./types.js";
 
