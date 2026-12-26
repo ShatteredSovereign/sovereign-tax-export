@@ -1,4 +1,4 @@
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -117,16 +117,9 @@ describe("changelog loader and path-guard coverage", () => {
       expect(() => assertSafeLocalPath(path.join(dir, "%zz", "x.json"), "state")).toThrow(/encoded traversal/);
       expect(assertSafeLocalPath("D:\\notes\\whats-new.json", "state")).toContain("\\");
 
-      const locked = path.join(dir, "locked");
-      mkdirSync(locked);
-      const secret = path.join(locked, "state.json");
-      writeFileSync(secret, "{}");
-      chmodSync(locked, 0);
-      try {
-        expect(() => assertSafeLocalPath(secret, "state")).toThrow(/Cannot inspect/);
-      } finally {
-        chmodSync(locked, 0o700);
-      }
+      const blocker = path.join(dir, "not-a-dir");
+      writeFileSync(blocker, "file");
+      expect(() => assertSafeLocalPath(path.join(blocker, "state.json"), "state")).toThrow(/Cannot inspect/);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -149,16 +142,9 @@ describe("What's New state and CLI coverage", () => {
       mkdirSync(asDir);
       expect(() => loadWhatsNewState(asDir)).toThrow(/Cannot read What's New state file/);
 
-      const readonlyDir = path.join(dir, "readonly");
-      mkdirSync(readonlyDir);
-      chmodSync(readonlyDir, 0o500);
-      try {
-        expect(() => dismissWhatsNew(path.join(readonlyDir, "state.json"), "0.2.0")).toThrow(
-          /Cannot write What's New state file/,
-        );
-      } finally {
-        chmodSync(readonlyDir, 0o700);
-      }
+      const occupied = path.join(dir, "occupied.json");
+      mkdirSync(occupied);
+      expect(() => dismissWhatsNew(occupied, "0.2.0")).toThrow(/Cannot write What's New state file/);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
