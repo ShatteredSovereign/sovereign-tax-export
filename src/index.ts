@@ -120,6 +120,43 @@ export { renderTxf, type TxfAdapterOutput } from "./formats/txf.js";
 export { renderTaxSuiteCsv, type CsvSuiteFormat, type CsvSuiteOutput } from "./formats/csv-suites.js";
 export { renderUltraTaxXlsx, type XlsxAdapterOutput } from "./formats/xlsx.js";
 export { renderForm8949Csv, type Form8949Output } from "./formats/form8949.js";
+export {
+  getAdapterFieldWidths,
+  truncateField,
+  truncationWarning,
+  type AdapterFieldWidths,
+  type TruncatedFieldWarning,
+} from "./formats/field-width.js";
+export {
+  assertDiagnosticsTieOut,
+  collectRoundTripDiagnostics,
+  type DiagnosticsOptions,
+  type RoundTripDiagnostics,
+  type ScheduleLTieOut,
+  type UnmappedAccountDiagnostic,
+} from "./diagnostics.js";
+export {
+  assertK1CrossFoot,
+  assertK1FormType,
+  crossFootScheduleK1,
+  exportScheduleK1,
+  getK1BoxCatalog,
+  assertK1IoFormat,
+  importScheduleK1,
+  parseK1Cents,
+  summarizeK1Package,
+  parseK1Csv,
+  parsePercentTenThousandths,
+  resolveK1Box,
+  K1_PACKAGE_SCHEMA_VERSION,
+  type K1BoxMapping,
+  type K1BoxMismatch,
+  type K1CrossFootResult,
+  type K1ExportResult,
+  type K1IoFormat,
+  type K1Recipient,
+  type ScheduleK1Package,
+} from "./k1/index.js";
 export { SOVEREIGN_CROWN_SVG, formatPreviewJson, formatPreviewText } from "./cli/preview.js";
 export {
   buildFeedbackUrl,

@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- Add Form 1041, Form 990, Schedule E, and Schedule F line taxonomies across TXF v042 and UltraTax, CCH, Lacerte, ProConnect, Drake, and TaxAct, with documented IRS lines and official TXF v042 refs where the spec assigns them.
+- Add structured Schedule K-1 import/export for Form 1065 and Form 1120-S with integer-cent preservation and fail-closed partner/shareholder cross-footing.
+- Add round-trip diagnostics for unmapped accounts, balance-sheet / Schedule L / K-1 tie-out, adapter field truncation, and malformed-row rejection.
 - Fail closed on unknown CLI flags for export, preview, validate, taxonomy, and feedback (FM-001); `export --help` and other subcommand `--help` invocations print usage.
 - Make export-manifest `attestedAt` deterministic from `period.endDate` so double-run SHA-256 manifests stay byte-identical (FM-018).
 - Require `totals.netIncome` to equal the cents-derived amount and emit that value in UltraTax XLSX summaries (FM-023).

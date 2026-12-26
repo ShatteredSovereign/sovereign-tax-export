@@ -8,61 +8,13 @@ import {
 } from "../module.js";
 import { formatCents, safeJsonParse } from "../sanitize.js";
 import { getTaxonomy, getTaxYearMetadata } from "../taxonomy/index.js";
-import {
-  PACKAGE_VERSION,
-  SUPPORTED_ENTITY_TYPES,
-  SUPPORTED_EXPORT_FORMATS,
-  SUPPORTED_TAX_YEARS,
-  type TaxSummaryJson,
-} from "../types.js";
+import { PACKAGE_VERSION, type TaxSummaryJson } from "../types.js";
 import { validateTaxSummary } from "../validate.js";
 import type { ParsedCommand } from "./args.js";
-import { formatFeedbackOutput } from "./feedback.js";
+import { executeExpansionCommand } from "./expansion-commands.js";
+import { formatFeedbackOutput, formatHelpText, isInteractiveCli, type CliIo } from "./help.js";
 import { formatPreviewJson, formatPreviewText } from "./preview.js";
-import { executeUpdateCommand, type CommandRunner, type FetchLike } from "./update-command.js";
-
-const REPO_URL = "https://github.com/ShatteredSovereign/sovereign-tax-export";
-
-/** Injectable I/O interface for pure, deterministic CLI execution and testing. */
-export interface CliIo {
-  readonly isInteractive: boolean;
-  readonly writeStdout: (data: string | Uint8Array) => void;
-  readonly writeStderr: (text: string) => void;
-  readonly readTextFile: (path: string) => string;
-  readonly writeFile: (path: string, data: string | Uint8Array) => void;
-  readonly fetchImpl?: FetchLike;
-  readonly scriptPath?: string;
-  readonly env?: Readonly<Record<string, string | undefined>>;
-  readonly commandRunner?: CommandRunner;
-}
-
-/** Builds CLI help text (includes Star + Feedback links only in interactive terminals). */
-export function formatHelpText(isInteractive: boolean): string {
-  const lines = [
-    "sovereign-tax-export v" + PACKAGE_VERSION + " - Zero-dependency US tax-prep export adapters",
-    "",
-    "Usage:",
-    "  sovereign-tax-export export <input.json> --format <fmt> [options]",
-    "  sovereign-tax-export preview <input.json> --format <fmt> [--rows 10] [--json]",
-    "  sovereign-tax-export validate <input.json> [--verify-seal] [--allow-unsealed] [--json]",
-    "  sovereign-tax-export taxonomy [--tax-year 2025|2026] [--entity-type 1040-sch-c|1120s|1065|1120] [--json]",
-    "  sovereign-tax-export check-update [--apply] [--dry-run] [--json]",
-    "  sovereign-tax-export update [--dry-run] [--json]",
-    "  sovereign-tax-export feedback [--bug|--feature] [--note <text>]",
-    "",
-    "Formats: " + SUPPORTED_EXPORT_FORMATS.join(", "),
-    "Tax Years: " + SUPPORTED_TAX_YEARS.join(", "),
-    "Entity Types: " + SUPPORTED_ENTITY_TYPES.join(", "),
-    "",
-    "Export options: --output/-o <file> --manifest <file> --store <dir> --attest <name>",
-    "  --attest-role <role> --tax-year 2025|2026 --entity-type <type> --term all|short-term|long-term",
-    "  --export-date YYYY-MM-DD --verify-seal --allow-unsealed --penny-tolerance --skip-balance-sheet --json",
-  ];
-  if (isInteractive) {
-    lines.push("", "Star on GitHub: " + REPO_URL, "Feedback: " + REPO_URL + "/issues/new/choose");
-  }
-  return lines.join("\n") + "\n";
-}
+import { executeUpdateCommand } from "./update-command.js";
 
 function buildExportJsonSummary(
   gated: GatedExportResult,
@@ -228,7 +180,7 @@ function handleTaxonomy(cmd: Extract<ParsedCommand, { kind: "taxonomy" }>, io: C
       (e) =>
         "  " + e.category + " -> " + e.irsForm + " " + e.irsLine + " | TXF N" +
         String(e.txfRef) + " | UT=" + e.ultraTaxCode + " CCH=" + e.cchGroupCode +
-        " LAC=" + e.lacerteCode + " DRK=" + e.drakeCode + " TA=" + e.taxActCode,
+        " LAC=" + e.lacerteCode + " PC=" + e.proConnectCode + " DRK=" + e.drakeCode + " TA=" + e.taxActCode,
     ),
   ];
   io.writeStdout(lines.join("\n") + "\n");
@@ -250,7 +202,7 @@ function executeSyncMetaCommand(
   io: CliIo,
 ): number {
   if (cmd.kind === "help") {
-    io.writeStdout(formatHelpText(io.isInteractive));
+    io.writeStdout(formatHelpText(isInteractiveCli(io)));
     return 0;
   }
   if (cmd.kind === "version") {
@@ -262,14 +214,25 @@ function executeSyncMetaCommand(
   return 0;
 }
 
+function isMetaCommand(
+  cmd: ParsedCommand,
+): cmd is Extract<ParsedCommand, { kind: "help" | "version" | "feedback" }> {
+  return cmd.kind === "help" || cmd.kind === "version" || cmd.kind === "feedback";
+}
+
+function isExpansionCommand(
+  cmd: ParsedCommand,
+): cmd is Extract<ParsedCommand, { kind: "diagnose" | "k1-import" | "k1-export" }> {
+  return cmd.kind === "diagnose" || cmd.kind === "k1-import" || cmd.kind === "k1-export";
+}
+
 /** Dispatches a parsed CLI command using the supplied I/O interface. */
 export async function executeCommand(cmd: ParsedCommand, io: CliIo): Promise<number> {
-  if (cmd.kind === "help" || cmd.kind === "version" || cmd.kind === "feedback") {
-    return executeSyncMetaCommand(cmd, io);
-  }
+  if (isMetaCommand(cmd)) return executeSyncMetaCommand(cmd, io);
   if (cmd.kind === "export") return handleExport(cmd, io);
   if (cmd.kind === "preview") return handlePreview(cmd, io);
   if (cmd.kind === "validate") return handleValidate(cmd, io);
   if (cmd.kind === "taxonomy") return handleTaxonomy(cmd, io);
+  if (isExpansionCommand(cmd)) return executeExpansionCommand(cmd, io);
   return handleUpdate(cmd, io);
 }

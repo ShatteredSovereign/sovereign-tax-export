@@ -4,6 +4,7 @@
  */
 import { absBigInt, formatCents, neutralizeFormula, parseCents } from "../sanitize.js";
 import { resolveTaxLine, type TaxLineMapping } from "../taxonomy/index.js";
+import { getAdapterFieldWidths, truncateField } from "./field-width.js";
 import type {
   EntityType,
   ExportTieOut,
@@ -100,9 +101,10 @@ function buildAccountRowXml(
   mapping: TaxLineMapping,
   amounts: { debit: bigint; credit: bigint; net: bigint },
 ): string {
+  const widths = getAdapterFieldWidths("ultratax-xlsx");
   const cells = [
-    textCell(0, rowNum, acct.accountNumber),
-    textCell(1, rowNum, acct.accountName),
+    textCell(0, rowNum, truncateField(acct.accountNumber, widths.accountNumber)),
+    textCell(1, rowNum, truncateField(acct.accountName, widths.description)),
     textCell(2, rowNum, mapping.ultraTaxCode),
     textCell(3, rowNum, mapping.irsForm + " " + mapping.irsLine),
     numericCell(4, rowNum, amounts.debit),

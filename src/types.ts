@@ -14,7 +14,15 @@ export type NormalSide = "D" | "C";
 export type TaxYear = 2025 | 2026;
 
 /** Supported US business entity return types. */
-export type EntityType = "1040-sch-c" | "1120s" | "1065" | "1120";
+export type EntityType =
+  | "1040-sch-c"
+  | "1040-sch-e"
+  | "1040-sch-f"
+  | "1120s"
+  | "1065"
+  | "1120"
+  | "1041"
+  | "990";
 
 /** Supported US tax-prep software export formats. */
 export type TaxExportFormat =
@@ -49,9 +57,13 @@ export const SUPPORTED_TAX_YEARS: readonly TaxYear[] = [2025, 2026] as const;
 /** All supported US business entity types. */
 export const SUPPORTED_ENTITY_TYPES: readonly EntityType[] = [
   "1040-sch-c",
+  "1040-sch-e",
+  "1040-sch-f",
   "1120s",
   "1065",
   "1120",
+  "1041",
+  "990",
 ] as const;
 
 /** All supported US tax-prep export formats. */

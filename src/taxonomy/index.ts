@@ -1,6 +1,7 @@
 /**
  * Public entry points for versioned IRS tax-line taxonomies (2025, 2026)
- * across Form 1040 Schedule C, Form 1120-S, Form 1065, Form 1120, Form 8949, and Form 1099.
+ * across Form 1040 Schedules C/E/F, Form 1120-S, Form 1065, Form 1120,
+ * Form 1041, Form 990, Form 8949, and Form 1099.
  */
 import { fail } from "../errors.js";
 import {
@@ -10,10 +11,7 @@ import {
   type EntityType,
   type TaxYear,
 } from "../types.js";
-import { getForm1065Taxonomy } from "./form-1065.js";
-import { getForm1120Taxonomy } from "./form-1120.js";
-import { getForm1120STaxonomy } from "./form-1120s.js";
-import { getScheduleCTaxonomy } from "./sch-c.js";
+import { formLabelForEntity, loadTaxonomyTable } from "./tables.js";
 import type { TaxLineMapping } from "./types.js";
 
 export type {
@@ -32,12 +30,7 @@ export {
 const TAX_YEAR_2025 = 2025;
 const TAX_YEAR_2026 = 2026;
 
-const ENTITY_FORM_LABELS: ReadonlyMap<EntityType, string> = new Map([
-  ["1040-sch-c", "1040 Sch C"],
-  ["1120s", "1120-S"],
-  ["1065", "1065"],
-  ["1120", "1120"],
-]);
+const SUPPORTED_ENTITY_SET: ReadonlySet<string> = new Set(SUPPORTED_ENTITY_TYPES);
 
 /** Validates and narrows an integer tax year to a supported TaxYear (2025 | 2026). */
 export function assertTaxYear(year: number): TaxYear {
@@ -50,14 +43,7 @@ export function assertTaxYear(year: number): TaxYear {
 
 /** Validates and narrows a string to a supported EntityType. */
 export function assertEntityType(entityType: string): EntityType {
-  if (
-    entityType === "1040-sch-c" ||
-    entityType === "1120s" ||
-    entityType === "1065" ||
-    entityType === "1120"
-  ) {
-    return entityType;
-  }
+  if (SUPPORTED_ENTITY_SET.has(entityType)) return entityType as EntityType;
   fail(
     "UNSUPPORTED_ENTITY_TYPE",
     `Unsupported entity type "${entityType}". Supported: ${SUPPORTED_ENTITY_TYPES.join(", ")}`,
@@ -67,14 +53,15 @@ export function assertEntityType(entityType: string): EntityType {
 /** Returns the full tax-line taxonomy table for a given tax year and entity type. */
 export function getTaxonomy(taxYear: TaxYear, entityType: EntityType): readonly TaxLineMapping[] {
   assertTaxYear(taxYear);
-  if (entityType === "1040-sch-c") return getScheduleCTaxonomy();
-  if (entityType === "1120s") return getForm1120STaxonomy();
-  if (entityType === "1120") return getForm1120Taxonomy();
-  return getForm1065Taxonomy();
+  const table = loadTaxonomyTable(entityType);
+  if (table === undefined) {
+    fail("UNSUPPORTED_ENTITY_TYPE", `Unsupported entity type "${entityType}"`);
+  }
+  return table;
 }
 
 function unmappedFallback(category: string, accountClass: AccountClass, entityType: EntityType): TaxLineMapping {
-  const form = ENTITY_FORM_LABELS.get(entityType) ?? "1065";
+  const form = formLabelForEntity(entityType);
   return {
     category,
     accountClass,
@@ -87,6 +74,7 @@ function unmappedFallback(category: string, accountClass: AccountClass, entityTy
     lacerteCode: "UNMAPPED",
     drakeCode: "UNMAPPED",
     taxActCode: "UNMAPPED",
+    proConnectCode: "UNMAPPED",
     mapped: false,
   };
 }

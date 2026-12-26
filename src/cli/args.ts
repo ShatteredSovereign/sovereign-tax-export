@@ -7,6 +7,14 @@ import { detectBookkeepingFormatHint, detectPdfInputHint, fail } from "../errors
 import { assertEntityType, assertTaxYear } from "../taxonomy/index.js";
 import type { EntityType, Form8949TermFilter, TaxExportFormat, TaxYear } from "../types.js";
 import {
+  parseDiagnoseCommand,
+  parseK1ExportCommand,
+  parseK1ImportCommand,
+  type DiagnoseCommand,
+  type K1ExportCommand,
+  type K1ImportCommand,
+} from "./expansion-args.js";
+import {
   EXPORT_ALLOWED_FLAGS,
   FEEDBACK_ALLOWED_FLAGS,
   PREVIEW_ALLOWED_FLAGS,
@@ -74,7 +82,10 @@ export type ParsedCommand =
       readonly termFilter: Form8949TermFilter;
       readonly exportDate?: string;
       readonly json: boolean;
-    };
+    }
+  | DiagnoseCommand
+  | K1ImportCommand
+  | K1ExportCommand;
 
 const HELP_TOKENS: ReadonlySet<string> = new Set(["--help", "-h", "help"]);
 const HELP_COMMAND: ParsedCommand = { kind: "help" };
@@ -226,6 +237,9 @@ const SUBCOMMAND_PARSERS: ReadonlyMap<string, (rest: readonly string[]) => Parse
   ["preview", (rest) => parseWithHelp(rest, parsePreviewCommand, HELP_COMMAND)],
   ["validate", (rest) => parseWithHelp(rest, parseValidateCommand, HELP_COMMAND)],
   ["taxonomy", (rest) => parseWithHelp(rest, parseTaxonomyCommand, HELP_COMMAND)],
+  ["diagnose", (rest) => parseWithHelp<ParsedCommand>(rest, parseDiagnoseCommand, HELP_COMMAND)],
+  ["k1-import", (rest) => parseWithHelp<ParsedCommand>(rest, parseK1ImportCommand, HELP_COMMAND)],
+  ["k1-export", (rest) => parseWithHelp<ParsedCommand>(rest, parseK1ExportCommand, HELP_COMMAND)],
   ["check-update", (rest) => parseWithHelp<ParsedCommand>(rest, (tokens) => parseUpdateCommand("check-update", tokens), HELP_COMMAND)],
   ["update", (rest) => parseWithHelp<ParsedCommand>(rest, (tokens) => parseUpdateCommand("update", tokens), HELP_COMMAND)],
   ["feedback", (rest) => parseWithHelp(rest, parseFeedbackCommand, HELP_COMMAND)],

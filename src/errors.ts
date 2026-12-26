@@ -18,7 +18,9 @@ export type TaxExportErrorCode =
   | "BALANCE_SHEET_IMBALANCE"
   | "GATE_FAILED"
   | "STORAGE_ERROR"
-  | "CLI_USAGE_ERROR";
+  | "CLI_USAGE_ERROR"
+  | "MALFORMED_ROW"
+  | "K1_CROSSFOOT_MISMATCH";
 
 /** Bookkeeping formats handled by sovereign-accounting rather than sovereign-tax-export. */
 const BOOKKEEPING_FORMATS: ReadonlySet<string> = new Set([

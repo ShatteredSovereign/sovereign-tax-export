@@ -17,6 +17,10 @@ describe("IRS tax-line taxonomy (2025 & 2026)", () => {
       expect(getTaxonomy(year, "1040-sch-c").length).toBeGreaterThanOrEqual(20);
       expect(getTaxonomy(year, "1120s").length).toBeGreaterThanOrEqual(18);
       expect(getTaxonomy(year, "1065").length).toBeGreaterThanOrEqual(16);
+      expect(getTaxonomy(year, "1040-sch-e").length).toBeGreaterThanOrEqual(16);
+      expect(getTaxonomy(year, "1040-sch-f").length).toBeGreaterThanOrEqual(30);
+      expect(getTaxonomy(year, "1041").length).toBeGreaterThanOrEqual(16);
+      expect(getTaxonomy(year, "990").length).toBeGreaterThanOrEqual(20);
     }
   });
 
@@ -52,5 +56,7 @@ describe("IRS tax-line taxonomy (2025 & 2026)", () => {
   it("rejects unsupported tax years and entity types", () => {
     expect(() => assertTaxYear(2024)).toThrow(TaxExportError);
     expect(() => assertEntityType("1120c")).toThrow(TaxExportError);
+    expect(assertEntityType("1041")).toBe("1041");
+    expect(assertEntityType("990")).toBe("990");
   });
 });
