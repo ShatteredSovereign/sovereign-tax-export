@@ -15,6 +15,9 @@ export type TaxExportErrorCode =
   | "UNSUPPORTED_TAX_YEAR"
   | "UNSUPPORTED_ENTITY_TYPE"
   | "MISSING_DISPOSITIONS"
+  | "BALANCE_SHEET_IMBALANCE"
+  | "GATE_FAILED"
+  | "STORAGE_ERROR"
   | "CLI_USAGE_ERROR";
 
 /** Bookkeeping formats handled by sovereign-accounting rather than sovereign-tax-export. */

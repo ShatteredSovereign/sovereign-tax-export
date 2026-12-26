@@ -113,3 +113,6 @@ export async function executeUpdateCommand(opts: UpdateCommandOptions, io: Updat
   const canApply = opts.apply && result.error === undefined && result.updateAvailable;
   return canApply ? finishApply(result, opts, io) : reportNoChange(result, opts, io);
 }
+
+export type { FetchLike } from "./check-update.js";
+export type { CommandRunner } from "./self-update.js";

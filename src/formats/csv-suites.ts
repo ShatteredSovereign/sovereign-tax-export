@@ -1,6 +1,6 @@
 /**
- * Tax-mapped Trial Balance CSV adapters for major US CPA tax-prep suites:
- * UltraTax CS, CCH ProSystem fx / Axcess, Lacerte, and Drake Tax.
+ * Tax-mapped Trial Balance CSV adapters for major US CPA & consumer tax-prep suites:
+ * UltraTax CS, CCH ProSystem fx / Axcess, Intuit Lacerte / ProConnect, Drake Tax, and TaxAct.
  */
 import {
   escapeCsvNumeric,
@@ -18,7 +18,13 @@ import type {
 } from "../types.js";
 
 /** Supported CSV tax-prep suite identifiers. */
-export type CsvSuiteFormat = "ultratax-csv" | "cch-csv" | "lacerte-csv" | "drake-csv";
+export type CsvSuiteFormat =
+  | "ultratax-csv"
+  | "cch-csv"
+  | "lacerte-csv"
+  | "proconnect-csv"
+  | "drake-csv"
+  | "taxact-csv";
 
 /** Result returned by a tax-mapped Trial Balance CSV suite adapter. */
 export interface CsvSuiteOutput {
@@ -36,37 +42,14 @@ interface FlattenedTaxRow {
   readonly netCents: bigint;
 }
 
-const SUITE_HEADERS: Readonly<Record<CsvSuiteFormat, readonly string[]>> = {
-  "ultratax-csv": [
-    "Account Number",
-    "Description",
-    "Tax Code",
-    "IRS Form Line",
-    "Debit",
-    "Credit",
-    "Net Balance",
-  ],
-  "cch-csv": [
-    "Account",
-    "Description",
-    "Tax Grouping Code",
-    "Tax Line",
-    "Balance",
-  ],
-  "lacerte-csv": [
-    "Account Code",
-    "Description",
-    "Lacerte Tax Line",
-    "IRS Line",
-    "Net Amount",
-  ],
-  "drake-csv": [
-    "Account",
-    "Description",
-    "Form/Line Code",
-    "Amount",
-  ],
-};
+const SUITE_HEADERS: ReadonlyMap<CsvSuiteFormat, readonly string[]> = new Map([
+  ["ultratax-csv", ["Account Number", "Description", "Tax Code", "IRS Form Line", "Debit", "Credit", "Net Balance"]],
+  ["cch-csv", ["Account", "Description", "Tax Grouping Code", "Tax Line", "Balance"]],
+  ["lacerte-csv", ["Account Code", "Description", "Lacerte Tax Line", "IRS Line", "Net Amount"]],
+  ["proconnect-csv", ["Account Number", "Account Description", "ProConnect Tax Code", "IRS Form Line", "Debit", "Credit", "Net Balance"]],
+  ["drake-csv", ["Account", "Description", "Form/Line Code", "Amount"]],
+  ["taxact-csv", ["Account Number", "Description", "TaxAct Tax Code", "IRS Form Line", "Balance"]],
+]);
 
 function flattenAccounts(
   doc: TaxSummaryJson,
@@ -101,48 +84,89 @@ function flattenAccounts(
   return { rows, unmapped: [...unmappedSet], totalDebit, totalCredit, netAmount };
 }
 
+type RowFormatter = (row: FlattenedTaxRow, acctNo: string, desc: string, formLine: string) => string;
+
+const ROW_FORMATTERS: ReadonlyMap<CsvSuiteFormat, RowFormatter> = new Map([
+  [
+    "ultratax-csv",
+    (row, acctNo, desc, formLine) =>
+      [
+        acctNo,
+        desc,
+        escapeCsvText(row.mapping.ultraTaxCode),
+        formLine,
+        escapeCsvNumeric(formatCents(row.debitCents)),
+        escapeCsvNumeric(formatCents(row.creditCents)),
+        escapeCsvNumeric(formatCents(row.netCents)),
+      ].join(","),
+  ],
+  [
+    "cch-csv",
+    (row, acctNo, desc, formLine) =>
+      [
+        acctNo,
+        desc,
+        escapeCsvText(row.mapping.cchGroupCode),
+        formLine,
+        escapeCsvNumeric(formatCents(row.netCents)),
+      ].join(","),
+  ],
+  [
+    "lacerte-csv",
+    (row, acctNo, desc, formLine) =>
+      [
+        acctNo,
+        desc,
+        escapeCsvText(row.mapping.lacerteCode),
+        formLine,
+        escapeCsvNumeric(formatCents(row.netCents)),
+      ].join(","),
+  ],
+  [
+    "proconnect-csv",
+    (row, acctNo, desc, formLine) =>
+      [
+        acctNo,
+        desc,
+        escapeCsvText(row.mapping.lacerteCode),
+        formLine,
+        escapeCsvNumeric(formatCents(row.debitCents)),
+        escapeCsvNumeric(formatCents(row.creditCents)),
+        escapeCsvNumeric(formatCents(row.netCents)),
+      ].join(","),
+  ],
+  [
+    "drake-csv",
+    (row, acctNo, desc) =>
+      [
+        acctNo,
+        desc,
+        escapeCsvText(row.mapping.drakeCode),
+        escapeCsvNumeric(formatCents(row.netCents)),
+      ].join(","),
+  ],
+  [
+    "taxact-csv",
+    (row, acctNo, desc, formLine) =>
+      [
+        acctNo,
+        desc,
+        escapeCsvText(row.mapping.taxActCode),
+        formLine,
+        escapeCsvNumeric(formatCents(row.netCents)),
+      ].join(","),
+  ],
+]);
+
 function formatSuiteRow(suite: CsvSuiteFormat, row: FlattenedTaxRow): string {
   const acctNo = escapeCsvText(row.account.accountNumber);
   const desc = escapeCsvText(row.account.accountName);
   const formLine = escapeCsvText(row.mapping.irsForm + " " + row.mapping.irsLine);
-  if (suite === "ultratax-csv") {
-    return [
-      acctNo,
-      desc,
-      escapeCsvText(row.mapping.ultraTaxCode),
-      formLine,
-      escapeCsvNumeric(formatCents(row.debitCents)),
-      escapeCsvNumeric(formatCents(row.creditCents)),
-      escapeCsvNumeric(formatCents(row.netCents)),
-    ].join(",");
-  }
-  if (suite === "cch-csv") {
-    return [
-      acctNo,
-      desc,
-      escapeCsvText(row.mapping.cchGroupCode),
-      formLine,
-      escapeCsvNumeric(formatCents(row.netCents)),
-    ].join(",");
-  }
-  if (suite === "lacerte-csv") {
-    return [
-      acctNo,
-      desc,
-      escapeCsvText(row.mapping.lacerteCode),
-      formLine,
-      escapeCsvNumeric(formatCents(row.netCents)),
-    ].join(",");
-  }
-  return [
-    acctNo,
-    desc,
-    escapeCsvText(row.mapping.drakeCode),
-    escapeCsvNumeric(formatCents(row.netCents)),
-  ].join(",");
+  const formatter = ROW_FORMATTERS.get(suite);
+  return formatter !== undefined ? formatter(row, acctNo, desc, formLine) : "";
 }
 
-/** Emits a deterministic tax-mapped Trial Balance CSV for UltraTax, CCH, Lacerte, or Drake. */
+/** Emits a deterministic tax-mapped Trial Balance CSV for UltraTax, CCH, Lacerte, ProConnect, Drake, or TaxAct. */
 export function renderTaxSuiteCsv(
   doc: TaxSummaryJson,
   suite: CsvSuiteFormat,
@@ -154,7 +178,8 @@ export function renderTaxSuiteCsv(
     taxYear,
     entityType,
   );
-  const lines: string[] = [SUITE_HEADERS[suite].join(",")];
+  const header = SUITE_HEADERS.get(suite) ?? [];
+  const lines: string[] = [header.join(",")];
   for (const row of rows) {
     lines.push(formatSuiteRow(suite, row));
   }

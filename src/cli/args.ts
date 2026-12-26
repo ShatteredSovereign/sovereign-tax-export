@@ -29,15 +29,35 @@ export type ParsedCommand =
       readonly json: boolean;
     }
   | {
-      readonly kind: "export";
+      readonly kind: "preview";
       readonly inputPath: string;
-      readonly outputPath?: string;
       readonly format: TaxExportFormat;
       readonly taxYear?: TaxYear;
       readonly entityType?: EntityType;
       readonly verifySeal: boolean;
       readonly allowUnsealed: boolean;
       readonly pennyTolerance: boolean;
+      readonly skipBalanceSheet: boolean;
+      readonly termFilter: Form8949TermFilter;
+      readonly exportDate?: string;
+      readonly rows: number;
+      readonly json: boolean;
+    }
+  | {
+      readonly kind: "export";
+      readonly inputPath: string;
+      readonly outputPath?: string;
+      readonly manifestPath?: string;
+      readonly storeDir?: string;
+      readonly attestBy?: string;
+      readonly attestRole?: string;
+      readonly format: TaxExportFormat;
+      readonly taxYear?: TaxYear;
+      readonly entityType?: EntityType;
+      readonly verifySeal: boolean;
+      readonly allowUnsealed: boolean;
+      readonly pennyTolerance: boolean;
+      readonly skipBalanceSheet: boolean;
       readonly termFilter: Form8949TermFilter;
       readonly exportDate?: string;
       readonly json: boolean;
@@ -49,21 +69,15 @@ interface FlagBag {
 }
 
 const VALUE_FLAGS: ReadonlySet<string> = new Set([
-  "--format",
-  "-f",
-  "--input",
-  "-i",
-  "--output",
-  "-o",
-  "--tax-year",
-  "--entity-type",
-  "--term",
-  "--export-date",
-  "--note",
+  "--format", "-f", "--input", "-i", "--output", "-o",
+  "--manifest", "--store", "--attest", "--attest-role", "--rows",
+  "--tax-year", "--entity-type", "--term", "--export-date", "--note",
 ]);
 
 const HELP_TOKENS: ReadonlySet<string> = new Set(["--help", "-h", "help"]);
 const VERSION_TOKENS: ReadonlySet<string> = new Set(["--version", "-v", "version"]);
+const DEFAULT_PREVIEW_ROWS = 10;
+const MAX_PREVIEW_ROWS = 500;
 
 function consumeToken(
   tokens: readonly string[],
@@ -111,6 +125,15 @@ function assertTermFilter(raw: string | undefined): Form8949TermFilter {
   fail("CLI_USAGE_ERROR", 'Invalid --term "' + raw + '". Use all, short-term, or long-term.');
 }
 
+function parseRowsFlag(raw: string | undefined): number {
+  if (raw === undefined) return DEFAULT_PREVIEW_ROWS;
+  const n = Number(raw);
+  if (!Number.isInteger(n) || n < 1 || n > MAX_PREVIEW_ROWS) {
+    fail("CLI_USAGE_ERROR", "--rows must be an integer between 1 and " + String(MAX_PREVIEW_ROWS));
+  }
+  return n;
+}
+
 function parseInputPath(bag: FlagBag): string {
   const inputPath = getStr(bag.flags, "--input", "-i") ?? bag.positionals[0];
   if (inputPath === undefined || inputPath.trim().length === 0) {
@@ -126,7 +149,7 @@ function parseInputPath(bag: FlagBag): string {
 function parseFormatFlag(flags: Map<string, string | boolean>): TaxExportFormat {
   const raw = getStr(flags, "--format", "-f");
   if (raw === undefined) {
-    fail("CLI_USAGE_ERROR", "Missing required flag --format <txf|ultratax-csv|ultratax-xlsx|cch-csv|lacerte-csv|drake-csv|form8949-csv>");
+    fail("CLI_USAGE_ERROR", "Missing required flag --format <txf|ultratax-csv|ultratax-xlsx|cch-csv|lacerte-csv|proconnect-csv|drake-csv|taxact-csv|form8949-csv>");
   }
   const hint = detectBookkeepingFormatHint(raw);
   if (hint !== undefined) {
@@ -135,27 +158,63 @@ function parseFormatFlag(flags: Map<string, string | boolean>): TaxExportFormat 
   return assertExportFormat(raw);
 }
 
-function parseExportCommand(tokens: readonly string[]): ParsedCommand {
-  const bag = parseFlags(tokens);
-  const inputPath = parseInputPath(bag);
-  const format = parseFormatFlag(bag.flags);
+function parseCommonExportFlags(bag: FlagBag): {
+  inputPath: string;
+  format: TaxExportFormat;
+  taxYear?: TaxYear;
+  entityType?: EntityType;
+  exportDate?: string;
+  verifySeal: boolean;
+  allowUnsealed: boolean;
+  pennyTolerance: boolean;
+  skipBalanceSheet: boolean;
+  termFilter: Form8949TermFilter;
+  json: boolean;
+} {
   const rawYear = getStr(bag.flags, "--tax-year");
   const rawEntity = getStr(bag.flags, "--entity-type");
-  const outputPath = getStr(bag.flags, "--output", "-o");
   const exportDate = getStr(bag.flags, "--export-date");
   return {
-    kind: "export",
-    inputPath,
-    format,
-    ...(outputPath !== undefined ? { outputPath } : {}),
+    inputPath: parseInputPath(bag),
+    format: parseFormatFlag(bag.flags),
     ...(rawYear !== undefined ? { taxYear: assertTaxYear(Number(rawYear)) } : {}),
     ...(rawEntity !== undefined ? { entityType: assertEntityType(rawEntity) } : {}),
     ...(exportDate !== undefined ? { exportDate } : {}),
     verifySeal: hasBool(bag.flags, "--verify-seal"),
     allowUnsealed: hasBool(bag.flags, "--allow-unsealed"),
     pennyTolerance: hasBool(bag.flags, "--penny-tolerance"),
+    skipBalanceSheet: hasBool(bag.flags, "--skip-balance-sheet"),
     termFilter: assertTermFilter(getStr(bag.flags, "--term")),
     json: hasBool(bag.flags, "--json"),
+  };
+}
+
+function parseExportCommand(tokens: readonly string[]): ParsedCommand {
+  const bag = parseFlags(tokens);
+  const common = parseCommonExportFlags(bag);
+  const outputPath = getStr(bag.flags, "--output", "-o");
+  const manifestPath = getStr(bag.flags, "--manifest");
+  const storeDir = getStr(bag.flags, "--store");
+  const attestBy = getStr(bag.flags, "--attest");
+  const attestRole = getStr(bag.flags, "--attest-role");
+  return {
+    kind: "export",
+    ...common,
+    ...(outputPath !== undefined ? { outputPath } : {}),
+    ...(manifestPath !== undefined ? { manifestPath } : {}),
+    ...(storeDir !== undefined ? { storeDir } : {}),
+    ...(attestBy !== undefined ? { attestBy } : {}),
+    ...(attestRole !== undefined ? { attestRole } : {}),
+  };
+}
+
+function parsePreviewCommand(tokens: readonly string[]): ParsedCommand {
+  const bag = parseFlags(tokens);
+  const common = parseCommonExportFlags(bag);
+  return {
+    kind: "preview",
+    ...common,
+    rows: parseRowsFlag(getStr(bag.flags, "--rows")),
   };
 }
 
@@ -194,17 +253,18 @@ function parseFeedbackCommand(tokens: readonly string[]): ParsedCommand {
   return { kind: "feedback", mode, ...(note !== undefined ? { note } : {}) };
 }
 
-const SUBCOMMAND_PARSERS: Readonly<Record<string, (rest: readonly string[]) => ParsedCommand>> = {
-  export: parseExportCommand,
-  validate: parseValidateCommand,
-  taxonomy: parseTaxonomyCommand,
-  "check-update": (rest) => parseUpdateCommand("check-update", rest),
-  update: (rest) => parseUpdateCommand("update", rest),
-  feedback: parseFeedbackCommand,
-};
+const SUBCOMMAND_PARSERS: ReadonlyMap<string, (rest: readonly string[]) => ParsedCommand> = new Map([
+  ["export", parseExportCommand],
+  ["preview", parsePreviewCommand],
+  ["validate", parseValidateCommand],
+  ["taxonomy", parseTaxonomyCommand],
+  ["check-update", (rest) => parseUpdateCommand("check-update", rest)],
+  ["update", (rest) => parseUpdateCommand("update", rest)],
+  ["feedback", parseFeedbackCommand],
+]);
 
 function parseSubcommand(name: string, rest: readonly string[]): ParsedCommand {
-  const parser = SUBCOMMAND_PARSERS[name];
+  const parser = SUBCOMMAND_PARSERS.get(name);
   if (parser !== undefined) return parser(rest);
   return fail("CLI_USAGE_ERROR", 'Unknown command "' + name + '". Run "sovereign-tax-export --help" for usage.');
 }

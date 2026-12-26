@@ -13,7 +13,9 @@ Zero-dependency TypeScript library and CLI that converts standardized `TaxSummar
 | `ultratax-xlsx` | UltraTax CS | `.xlsx` | Pure-TS OOXML workbook (Sheet 1: `UltraTax TB`, Sheet 2: `Summary & Tie-Out`) |
 | `cch-csv` | CCH ProSystem fx / Axcess | `.csv` | Account, Description, Tax Grouping Code, Tax Line, Balance |
 | `lacerte-csv` | Intuit Lacerte | `.csv` | Account Code, Description, Lacerte Tax Line, IRS Line, Net Amount |
-| `drake-csv` | Drake Tax | `.csv` | Account, Description, Form/Line Code, Amount |
+| `proconnect-csv` | Intuit ProConnect Tax | `.csv` | Account Number, Account Description, ProConnect Tax Code, IRS Form Line, Debit, Credit, Net Balance |
+| `drake-csv` | Drake Tax (1040, 1120-S, 1065, 1120) | `.csv` | Account, Description, Form/Line Code, Amount |
+| `taxact-csv` | TaxAct Professional / Consumer | `.csv` | Account Number, Description, TaxAct Tax Code, IRS Form Line, Balance |
 | `form8949-csv` | IRS Form 8949 / Schedule D | `.csv` | Combined, `short-term`, or `long-term` lots with wash-sale flag, adjustment code, and gain/loss tie-out |
 
 ## Versioned IRS Tax-Line Taxonomy (2025 & 2026)
@@ -21,6 +23,7 @@ Zero-dependency TypeScript library and CLI that converts standardized `TaxSummar
 - **Form 1040 Schedule C** (Sole Proprietorship / Disregarded LLC)
 - **Form 1120-S** (S-Corporation, Page 1 + Schedule L)
 - **Form 1065** (Partnership, Page 1 + Guaranteed Payments + Schedule L)
+- **Form 1120** (C-Corporation, Page 1 + Schedule L)
 - **Form 8949 / Schedule D** (Short-term Part I & Long-term Part II dispositions)
 - **Form 1099-NEC / 1099-MISC** summary rollups (versioned thresholds: $600 for 2025, $2,000 for 2026)
 
@@ -54,6 +57,14 @@ sovereign-tax-export update --dry-run
 ```
 
 Alias: `ste` is installed alongside `sovereign-tax-export`.
+
+## Standalone & Unified Suite Bolt-In (`sovereign.module.v1`)
+
+`sovereign-tax-export` works **100% standalone** with zero runtime dependency on `sovereign-accounting` and also bolts into `sovereign-accounting`'s Unified Suite Shell via `sovereign.module.v1`:
+
+- **Module Manifest**: `contract: "sovereign.module.v1"`, `moduleContractTag: "sovereign.tax-export.v1"`, `id: "tax-export"`, non-destructive storage under `tax-export/`.
+- **Pre-Export Verification & Attestation Gate**: enforces zero-error trial-balance tie-out, balance sheet `Assets == Liabilities + Equity` (post-closing and pre-closing), K-1 / W-2 / 1099 reconciliation summary, and RFC 8785 + SHA-256 tamper-evident export manifests.
+- **Local Preview CLI**: `sovereign-tax-export preview summary.json --format drake-csv --rows 10`.
 
 ## Programmatic API
 

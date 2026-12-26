@@ -1,7 +1,11 @@
 /**
- * Command execution handlers for export, validate, taxonomy, check-update, and help.
+ * Command execution handlers for export, preview, validate, taxonomy, check-update, and help.
  */
-import { exportTaxSummary } from "../formats/dispatch.js";
+import {
+  createTaxExportModuleAdapter,
+  type GatedExportOptions,
+  type GatedExportResult,
+} from "../module.js";
 import { formatCents, safeJsonParse } from "../sanitize.js";
 import { getTaxonomy, getTaxYearMetadata } from "../taxonomy/index.js";
 import {
@@ -9,15 +13,13 @@ import {
   SUPPORTED_ENTITY_TYPES,
   SUPPORTED_EXPORT_FORMATS,
   SUPPORTED_TAX_YEARS,
-  type TaxExportResult,
   type TaxSummaryJson,
 } from "../types.js";
 import { validateTaxSummary } from "../validate.js";
 import type { ParsedCommand } from "./args.js";
-import type { FetchLike } from "./check-update.js";
-import type { CommandRunner } from "./self-update.js";
-import { executeUpdateCommand } from "./update-command.js";
 import { formatFeedbackOutput } from "./feedback.js";
+import { formatPreviewJson, formatPreviewText } from "./preview.js";
+import { executeUpdateCommand, type CommandRunner, type FetchLike } from "./update-command.js";
 
 const REPO_URL = "https://github.com/ShatteredSovereign/sovereign-tax-export";
 
@@ -41,8 +43,9 @@ export function formatHelpText(isInteractive: boolean): string {
     "",
     "Usage:",
     "  sovereign-tax-export export <input.json> --format <fmt> [options]",
+    "  sovereign-tax-export preview <input.json> --format <fmt> [--rows 10] [--json]",
     "  sovereign-tax-export validate <input.json> [--verify-seal] [--allow-unsealed] [--json]",
-    "  sovereign-tax-export taxonomy [--tax-year 2025|2026] [--entity-type 1040-sch-c|1120s|1065] [--json]",
+    "  sovereign-tax-export taxonomy [--tax-year 2025|2026] [--entity-type 1040-sch-c|1120s|1065|1120] [--json]",
     "  sovereign-tax-export check-update [--apply] [--dry-run] [--json]",
     "  sovereign-tax-export update [--dry-run] [--json]",
     "  sovereign-tax-export feedback [--bug|--feature] [--note <text>]",
@@ -57,7 +60,12 @@ export function formatHelpText(isInteractive: boolean): string {
   return lines.join("\n") + "\n";
 }
 
-function buildExportJsonSummary(result: TaxExportResult, outputPath?: string): string {
+function buildExportJsonSummary(
+  gated: GatedExportResult,
+  outputPath?: string,
+  manifestPath?: string,
+): string {
+  const { result, manifest } = gated;
   return (
     JSON.stringify(
       {
@@ -65,8 +73,13 @@ function buildExportJsonSummary(result: TaxExportResult, outputPath?: string): s
         taxYear: result.taxYear,
         entityType: result.entityType,
         outputPath: outputPath ?? null,
+        manifestPath: manifestPath ?? null,
         recordCount: result.recordCount,
         sealVerified: result.sealVerified,
+        artifactSha256: manifest.artifactSha256,
+        manifestSha256: manifest.manifestSha256,
+        balanceSheet: manifest.balanceSheet,
+        reconciliation: manifest.reconciliation,
         unmappedCategories: result.unmappedCategories,
         tieOut: {
           totalDebit: formatCents(result.tieOut.totalDebitCents),
@@ -82,31 +95,78 @@ function buildExportJsonSummary(result: TaxExportResult, outputPath?: string): s
   );
 }
 
-function handleExport(cmd: Extract<ParsedCommand, { kind: "export" }>, io: CliIo): number {
-  const parsed = safeJsonParse(io.readTextFile(cmd.inputPath), cmd.inputPath) as TaxSummaryJson;
-  const result = exportTaxSummary(parsed, {
+function buildGatedOptions(
+  cmd: Extract<ParsedCommand, { kind: "export" | "preview" }>,
+): GatedExportOptions {
+  return {
     format: cmd.format,
     ...(cmd.taxYear !== undefined ? { taxYear: cmd.taxYear } : {}),
     ...(cmd.entityType !== undefined ? { entityType: cmd.entityType } : {}),
     verifySeal: cmd.verifySeal,
     allowUnsealed: cmd.allowUnsealed,
     maxImbalanceCents: cmd.pennyTolerance ? 1n : 0n,
+    requireBalancedSheet: !cmd.skipBalanceSheet,
     termFilter: cmd.termFilter,
     ...(cmd.exportDate !== undefined ? { exportDate: cmd.exportDate } : {}),
-  });
-  if (cmd.outputPath !== undefined) io.writeFile(cmd.outputPath, result.content);
+    ...(cmd.kind === "export" && cmd.attestBy !== undefined
+      ? {
+          attestation: {
+            attestedBy: cmd.attestBy,
+            ...(cmd.attestRole !== undefined ? { attestedRole: cmd.attestRole } : {}),
+            disclaimerAccepted: true,
+          },
+        }
+      : {}),
+  };
+}
+
+function runExportExecution(
+  cmd: Extract<ParsedCommand, { kind: "export" }>,
+  parsed: TaxSummaryJson,
+): { gated: GatedExportResult; storedArtifactPath?: string; storedManifestPath?: string } {
+  const opts = buildGatedOptions(cmd);
+  if (cmd.storeDir !== undefined) {
+    const adapter = createTaxExportModuleAdapter({ activeBooksPath: cmd.storeDir });
+    const res = adapter.exportWithGate(parsed, { ...opts, persistToStorage: true });
+    return {
+      gated: res,
+      ...(res.artifactPath !== undefined ? { storedArtifactPath: res.artifactPath } : {}),
+      ...(res.manifestPath !== undefined ? { storedManifestPath: res.manifestPath } : {}),
+    };
+  }
+  const adapter = createTaxExportModuleAdapter();
+  return { gated: adapter.exportWithGate(parsed, opts) };
+}
+
+function handleExport(cmd: Extract<ParsedCommand, { kind: "export" }>, io: CliIo): number {
+  const parsed = safeJsonParse(io.readTextFile(cmd.inputPath), cmd.inputPath) as TaxSummaryJson;
+  const { gated, storedArtifactPath, storedManifestPath } = runExportExecution(cmd, parsed);
+  if (cmd.outputPath !== undefined) io.writeFile(cmd.outputPath, gated.result.content);
+  if (cmd.manifestPath !== undefined) {
+    io.writeFile(cmd.manifestPath, JSON.stringify(gated.manifest, null, 2) + "\n");
+  }
+  const effectiveOut = cmd.outputPath ?? storedArtifactPath;
+  const effectiveManifest = cmd.manifestPath ?? storedManifestPath;
   if (cmd.json) {
-    io.writeStdout(buildExportJsonSummary(result, cmd.outputPath));
+    io.writeStdout(buildExportJsonSummary(gated, effectiveOut, effectiveManifest));
     return 0;
   }
-  if (cmd.outputPath === undefined) {
-    io.writeStdout(result.content);
+  if (effectiveOut === undefined) {
+    io.writeStdout(gated.result.content);
     return 0;
   }
   io.writeStdout(
-    "Exported " + String(result.recordCount) + " records (" + result.format + ", " +
-      String(result.taxYear) + " " + result.entityType + ") -> " + cmd.outputPath + "\n",
+    "Exported " + String(gated.result.recordCount) + " records (" + gated.result.format + ", " +
+      String(gated.result.taxYear) + " " + gated.result.entityType + ") -> " + effectiveOut + "\n",
   );
+  return 0;
+}
+
+function handlePreview(cmd: Extract<ParsedCommand, { kind: "preview" }>, io: CliIo): number {
+  const parsed = safeJsonParse(io.readTextFile(cmd.inputPath), cmd.inputPath) as TaxSummaryJson;
+  const gated = createTaxExportModuleAdapter().exportWithGate(parsed, buildGatedOptions(cmd));
+  const out = cmd.json ? formatPreviewJson(gated, cmd.rows) : formatPreviewText(gated, cmd.rows);
+  io.writeStdout(out);
   return 0;
 }
 
@@ -133,6 +193,8 @@ function handleValidate(cmd: Extract<ParsedCommand, { kind: "validate" }>, io: C
           accountCount: res.accountCount,
           dispositionCount: res.dispositionCount,
           form1099Count: res.form1099Count,
+          w2Count: res.w2Count,
+          k1Count: res.k1Count,
         },
         null,
         2,
@@ -141,8 +203,8 @@ function handleValidate(cmd: Extract<ParsedCommand, { kind: "validate" }>, io: C
     return 0;
   }
   io.writeStdout(
-    "VALID TaxSummaryJson v1.0 | seal=" + (res.sealVerified ? "verified" : "unsealed") +
-      " | balanced=" + String(res.balanced) + " | rollups=" + String(res.rollupCount) +
+    "VALID TaxSummaryJson v1.0 | balanced=" + String(res.balanced) + " | seal=" + String(res.sealVerified) +
+      " | rollups=" + String(res.rollupCount) +
       " | accounts=" + String(res.accountCount) + "\n",
   );
   return 0;
@@ -162,7 +224,7 @@ function handleTaxonomy(cmd: Extract<ParsedCommand, { kind: "taxonomy" }>, io: C
       (e) =>
         "  " + e.category + " -> " + e.irsForm + " " + e.irsLine + " | TXF N" +
         String(e.txfRef) + " | UT=" + e.ultraTaxCode + " CCH=" + e.cchGroupCode +
-        " LAC=" + e.lacerteCode + " DRK=" + e.drakeCode,
+        " LAC=" + e.lacerteCode + " DRK=" + e.drakeCode + " TA=" + e.taxActCode,
     ),
   ];
   io.writeStdout(lines.join("\n") + "\n");
@@ -179,8 +241,10 @@ async function handleUpdate(
   );
 }
 
-/** Dispatches a parsed CLI command using the supplied I/O interface. */
-export async function executeCommand(cmd: ParsedCommand, io: CliIo): Promise<number> {
+function executeSyncMetaCommand(
+  cmd: Extract<ParsedCommand, { kind: "help" | "version" | "feedback" }>,
+  io: CliIo,
+): number {
   if (cmd.kind === "help") {
     io.writeStdout(formatHelpText(io.isInteractive));
     return 0;
@@ -189,12 +253,18 @@ export async function executeCommand(cmd: ParsedCommand, io: CliIo): Promise<num
     io.writeStdout(PACKAGE_VERSION + "\n");
     return 0;
   }
-  if (cmd.kind === "feedback") {
-    const text = formatFeedbackOutput(cmd.mode, io.isInteractive, cmd.note);
-    if (text.length > 0) io.writeStdout(text);
-    return 0;
+  const text = formatFeedbackOutput(cmd.mode, io.isInteractive, cmd.note);
+  if (text.length > 0) io.writeStdout(text);
+  return 0;
+}
+
+/** Dispatches a parsed CLI command using the supplied I/O interface. */
+export async function executeCommand(cmd: ParsedCommand, io: CliIo): Promise<number> {
+  if (cmd.kind === "help" || cmd.kind === "version" || cmd.kind === "feedback") {
+    return executeSyncMetaCommand(cmd, io);
   }
   if (cmd.kind === "export") return handleExport(cmd, io);
+  if (cmd.kind === "preview") return handlePreview(cmd, io);
   if (cmd.kind === "validate") return handleValidate(cmd, io);
   if (cmd.kind === "taxonomy") return handleTaxonomy(cmd, io);
   return handleUpdate(cmd, io);
