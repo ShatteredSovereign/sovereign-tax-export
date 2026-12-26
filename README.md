@@ -98,6 +98,14 @@ Measured on Node.js v24.24.0 (1,000 accounts + 500 Form 8949 dispositions). Full
 - **US tax-prep software adapters only**: for client bookkeeping exports (QuickBooks Desktop IIF, QuickBooks Online CSV, Xero CSV, Generic GL CSV), use [ShatteredSovereign/sovereign-accounting](https://github.com/ShatteredSovereign/sovereign-accounting). For extracting tables from raw PDFs, use [ShatteredSovereign/sovereign-pdf-to-xlsx](https://github.com/ShatteredSovereign/sovereign-pdf-to-xlsx).
 - Tax-line mappings provide deterministic starting import files for CPA review; they do not constitute tax advice or e-file transmission.
 
+## Product pages
+
+The desktop app, a live CPA workflow sandbox, and pricing are on infinitesystems.org:
+
+- [Desktop product](https://infinitesystems.org/products/tax-export)
+- [Live interactive CPA workflow sandbox](https://infinitesystems.org/demo/cpa-workflow) (no signup required)
+- [Pricing](https://infinitesystems.org/pricing) (Scale x Module)
+
 ## Star & Feedback
 
 - Star on GitHub: https://github.com/ShatteredSovereign/sovereign-tax-export
