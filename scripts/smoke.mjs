@@ -94,13 +94,18 @@ try {
   const valOut = JSON.parse(run(["validate", inputPath, "--verify-seal", "--json"]));
   if (!valOut.valid || !valOut.sealVerified) throw new Error("Validation failed");
 
+  const previewOut = JSON.parse(run(["preview", inputPath, "--format", "drake-csv", "--rows", "5", "--json"]));
+  if (!previewOut.gatePassed || !previewOut.artifactSha256) throw new Error("Preview smoke failed");
+
   for (const fmt of [
     "txf",
     "ultratax-csv",
     "ultratax-xlsx",
     "cch-csv",
     "lacerte-csv",
+    "proconnect-csv",
     "drake-csv",
+    "taxact-csv",
     "form8949-csv",
   ]) {
     const outPath = join(dir, "out-" + fmt + (fmt === "ultratax-xlsx" ? ".xlsx" : fmt === "txf" ? ".txf" : ".csv"));
@@ -130,7 +135,7 @@ try {
     }
   }
 
-  console.log("Smoke test passed: all 7 adapters, seal verification, CI silence, and cross-hints verified.");
+  console.log("Smoke test passed: all 9 adapters, preview, pre-export gate, seal verification, CI silence, and cross-hints verified.");
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }

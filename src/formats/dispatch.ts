@@ -24,17 +24,31 @@ const CSV_MIME = "text/csv; charset=utf-8";
 const TXF_MIME = "text/plain; charset=utf-8";
 const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
-const ENTITY_ALIASES: Readonly<Record<string, EntityType>> = {
-  "1120s": "1120s",
-  "1120-s": "1120s",
-  "s-corp": "1120s",
-  scorp: "1120s",
-  "1065": "1065",
-  partnership: "1065",
-  "llc-partnership": "1065",
-  "1040-sch-c": "1040-sch-c",
-  "sole-prop": "1040-sch-c",
-};
+const ENTITY_ALIASES: ReadonlyMap<string, EntityType> = new Map([
+  ["1120s", "1120s"],
+  ["1120-s", "1120s"],
+  ["s-corp", "1120s"],
+  ["scorp", "1120s"],
+  ["1065", "1065"],
+  ["partnership", "1065"],
+  ["llc-partnership", "1065"],
+  ["1120", "1120"],
+  ["1120-c", "1120"],
+  ["c-corp", "1120"],
+  ["ccorp", "1120"],
+  ["corporation", "1120"],
+  ["1040-sch-c", "1040-sch-c"],
+  ["sole-prop", "1040-sch-c"],
+]);
+
+const CSV_SUITE_MAP: ReadonlyMap<TaxExportFormat, CsvSuiteFormat> = new Map([
+  ["ultratax-csv", "ultratax-csv"],
+  ["cch-csv", "cch-csv"],
+  ["lacerte-csv", "lacerte-csv"],
+  ["proconnect-csv", "proconnect-csv"],
+  ["drake-csv", "drake-csv"],
+  ["taxact-csv", "taxact-csv"],
+]);
 
 /** Validates and narrows a format string to a supported TaxExportFormat. */
 export function assertExportFormat(raw: string): TaxExportFormat {
@@ -52,16 +66,7 @@ export function assertExportFormat(raw: string): TaxExportFormat {
 function inferEntityType(doc: TaxSummaryJson, override?: EntityType): EntityType {
   if (override !== undefined) return assertEntityType(override);
   const raw = doc.entity.entityType?.trim().toLowerCase() ?? "";
-  return ENTITY_ALIASES[raw] ?? "1040-sch-c";
-}
-
-function isCsvSuite(format: TaxExportFormat): format is CsvSuiteFormat {
-  return (
-    format === "ultratax-csv" ||
-    format === "cch-csv" ||
-    format === "lacerte-csv" ||
-    format === "drake-csv"
-  );
+  return ENTITY_ALIASES.get(raw) ?? "1040-sch-c";
 }
 
 interface AdapterPayload {
@@ -90,8 +95,9 @@ function runAdapter(
     const out = renderForm8949Csv(doc, ctx.options.termFilter ?? "all");
     return { mimeType: CSV_MIME, extension: ".csv", unmappedCategories: [], ...out };
   }
-  if (isCsvSuite(format)) {
-    const out = renderTaxSuiteCsv(doc, format, ctx.taxYear, ctx.entityType);
+  const csvSuite = CSV_SUITE_MAP.get(format);
+  if (csvSuite !== undefined) {
+    const out = renderTaxSuiteCsv(doc, csvSuite, ctx.taxYear, ctx.entityType);
     return { mimeType: CSV_MIME, extension: ".csv", ...out };
   }
   return fail("UNSUPPORTED_FORMAT", 'Unsupported tax export format "' + String(format) + '"');
@@ -99,7 +105,7 @@ function runAdapter(
 
 /**
  * Validates a TaxSummaryJson v1.0 document and exports it to the requested
- * US tax-prep software format (.txf, UltraTax CSV/XLSX, CCH, Lacerte, Drake, Form 8949 CSV).
+ * US tax-prep software format (.txf, UltraTax CSV/XLSX, CCH, Lacerte, ProConnect, Drake, TaxAct, Form 8949 CSV).
  */
 export function exportTaxSummary(
   doc: TaxSummaryJson,

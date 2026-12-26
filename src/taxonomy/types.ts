@@ -15,6 +15,7 @@ export interface TaxLineMapping {
   readonly cchGroupCode: string;
   readonly lacerteCode: string;
   readonly drakeCode: string;
+  readonly taxActCode: string;
   readonly mapped: boolean;
 }
 
@@ -57,6 +58,7 @@ export type TaxLineSpec = readonly [
   cchGroupCode: string,
   lacerteCode: string,
   drakeCode: string,
+  taxActCode: string,
 ];
 
 /** Builds a readonly array of TaxLineMapping entries from compact tuple definitions. */
@@ -72,6 +74,7 @@ export function buildTaxonomyTable(specs: readonly TaxLineSpec[]): readonly TaxL
     cchGroupCode: s[7],
     lacerteCode: s[8],
     drakeCode: s[9],
+    taxActCode: s[10],
     mapped: true,
   }));
 }

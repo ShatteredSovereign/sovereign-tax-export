@@ -1,7 +1,7 @@
 /**
  * Public types and constants for sovereign-tax-export.
  * Consumes the versioned TaxSummaryJson v1.0 contract from sovereign-accounting
- * and emits deterministic US tax-prep import files.
+ * or standalone JSON files and emits deterministic US tax-prep import files.
  */
 
 /** Accounting ledger account class code: Asset, Liability, Equity, Revenue, Expense. */
@@ -14,7 +14,7 @@ export type NormalSide = "D" | "C";
 export type TaxYear = 2025 | 2026;
 
 /** Supported US business entity return types. */
-export type EntityType = "1040-sch-c" | "1120s" | "1065";
+export type EntityType = "1040-sch-c" | "1120s" | "1065" | "1120";
 
 /** Supported US tax-prep software export formats. */
 export type TaxExportFormat =
@@ -23,7 +23,9 @@ export type TaxExportFormat =
   | "ultratax-xlsx"
   | "cch-csv"
   | "lacerte-csv"
+  | "proconnect-csv"
   | "drake-csv"
+  | "taxact-csv"
   | "form8949-csv";
 
 /** Holding-period classification for Form 8949 / Schedule D dispositions. */
@@ -38,6 +40,9 @@ export type Form8949Box = "A" | "B" | "C" | "D" | "E" | "F";
 /** Supported IRS 1099 summary form types. */
 export type Form1099Type = "1099-NEC" | "1099-MISC";
 
+/** Supported Schedule K-1 entity form types. */
+export type ScheduleK1FormType = "1120-S" | "1065";
+
 /** All supported IRS taxonomy years. */
 export const SUPPORTED_TAX_YEARS: readonly TaxYear[] = [2025, 2026] as const;
 
@@ -46,6 +51,7 @@ export const SUPPORTED_ENTITY_TYPES: readonly EntityType[] = [
   "1040-sch-c",
   "1120s",
   "1065",
+  "1120",
 ] as const;
 
 /** All supported US tax-prep export formats. */
@@ -55,7 +61,9 @@ export const SUPPORTED_EXPORT_FORMATS: readonly TaxExportFormat[] = [
   "ultratax-xlsx",
   "cch-csv",
   "lacerte-csv",
+  "proconnect-csv",
   "drake-csv",
+  "taxact-csv",
   "form8949-csv",
 ] as const;
 
@@ -153,6 +161,30 @@ export interface Form1099Summary {
   readonly federalTaxWithheldCents?: string;
 }
 
+/** Summary rollup for IRS Form W-2 employee wages and withholdings. */
+export interface FormW2Summary {
+  readonly employeeName: string;
+  readonly ssnLast4?: string;
+  readonly wagesCents: string;
+  readonly federalTaxWithheldCents?: string;
+  readonly socialSecurityWagesCents?: string;
+  readonly medicareWagesCents?: string;
+  readonly stateCode?: string;
+  readonly stateTaxWithheldCents?: string;
+}
+
+/** Summary rollup for IRS Schedule K-1 (Form 1120-S or Form 1065). */
+export interface ScheduleK1Summary {
+  readonly formType: ScheduleK1FormType;
+  readonly recipientName: string;
+  readonly tinLast4?: string;
+  /** Ownership percentage as a fixed decimal string (e.g. "50.00" for 50%). */
+  readonly ownershipPercent: string;
+  readonly ordinaryBusinessIncomeCents: string;
+  readonly distributionsCents?: string;
+  readonly guaranteedPaymentsCents?: string;
+}
+
 /** Standardized TaxSummaryJson v1.0 contract consumed by sovereign-tax-export. */
 export interface TaxSummaryJson {
   readonly schemaVersion: typeof TAX_SUMMARY_SCHEMA_VERSION;
@@ -174,6 +206,8 @@ export interface TaxSummaryJson {
   };
   readonly dispositions?: readonly CapitalDisposition[];
   readonly form1099s?: readonly Form1099Summary[];
+  readonly w2Summaries?: readonly FormW2Summary[];
+  readonly k1Summaries?: readonly ScheduleK1Summary[];
   readonly integrity?: TaxSummaryIntegrity;
 }
 
@@ -201,6 +235,8 @@ export interface ValidationResult {
   readonly accountCount: number;
   readonly dispositionCount: number;
   readonly form1099Count: number;
+  readonly w2Count: number;
+  readonly k1Count: number;
 }
 
 /** Options controlling a tax software export run. */
@@ -232,7 +268,7 @@ export interface TaxExportResult {
   readonly extension: string;
   readonly content: string | Uint8Array;
   readonly recordCount: number;
-  readonly sealVerified: boolean;
   readonly unmappedCategories: readonly string[];
   readonly tieOut: ExportTieOut;
+  readonly sealVerified: boolean;
 }

@@ -11,12 +11,16 @@ import {
   type ValidationOptions,
   type ValidationResult,
 } from "./types.js";
+import {
+  validateDispositions,
+  validateForm1099s,
+  validateK1Summaries,
+  validateW2Summaries,
+} from "./validate-schedules.js";
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const VALID_CLASSES: ReadonlySet<string> = new Set(["A", "L", "E", "R", "X"]);
 const VALID_SIDES: ReadonlySet<string> = new Set(["D", "C"]);
-const VALID_TERMS: ReadonlySet<string> = new Set(["short-term", "long-term"]);
-const VALID_1099_TYPES: ReadonlySet<string> = new Set(["1099-NEC", "1099-MISC"]);
 const MIN_TAX_YEAR = 1900;
 const MAX_TAX_YEAR = 2200;
 
@@ -140,52 +144,6 @@ function validateRollup(rollup: unknown, idx: number): {
   return { debit: rDebit, credit: rCredit, accountCount: accounts.length };
 }
 
-function validateOneDisposition(item: unknown, p: string): void {
-  if (!isRecord(item)) fail("INVALID_SCHEMA", p + " must be an object");
-  getString(item, "description", p + ".description");
-  assertIsoDate(item["dateAcquired"], p + ".dateAcquired");
-  assertIsoDate(item["dateSold"], p + ".dateSold");
-  if (typeof item["term"] !== "string" || !VALID_TERMS.has(item["term"])) {
-    fail("INVALID_SCHEMA", p + '.term must be "short-term" or "long-term"');
-  }
-  getCentsField(item, "proceedsCents", p + ".proceedsCents");
-  getCentsField(item, "costBasisCents", p + ".costBasisCents");
-  if (item["adjustmentCents"] !== undefined) {
-    getCentsField(item, "adjustmentCents", p + ".adjustmentCents");
-  }
-}
-
-function validateDispositions(raw: unknown): number {
-  if (raw === undefined) return 0;
-  if (!Array.isArray(raw)) fail("INVALID_SCHEMA", 'Field "dispositions" must be an array');
-  for (let i = 0; i < raw.length; i += 1) {
-    validateOneDisposition(raw[i], "dispositions[" + String(i) + "]");
-  }
-  return raw.length;
-}
-
-function validateOne1099(item: unknown, p: string): void {
-  if (!isRecord(item)) fail("INVALID_SCHEMA", p + " must be an object");
-  if (typeof item["formType"] !== "string" || !VALID_1099_TYPES.has(item["formType"])) {
-    fail("INVALID_SCHEMA", p + '.formType must be "1099-NEC" or "1099-MISC"');
-  }
-  getString(item, "recipientName", p + ".recipientName");
-  getString(item, "boxCode", p + ".boxCode");
-  getCentsField(item, "amountCents", p + ".amountCents");
-  if (item["federalTaxWithheldCents"] !== undefined) {
-    getCentsField(item, "federalTaxWithheldCents", p + ".federalTaxWithheldCents");
-  }
-}
-
-function validateForm1099s(raw: unknown): number {
-  if (raw === undefined) return 0;
-  if (!Array.isArray(raw)) fail("INVALID_SCHEMA", 'Field "form1099s" must be an array');
-  for (let i = 0; i < raw.length; i += 1) {
-    validateOne1099(raw[i], "form1099s[" + String(i) + "]");
-  }
-  return raw.length;
-}
-
 function checkSeal(doc: Record<string, unknown>, options: ValidationOptions): {
   sealPresent: boolean;
   sealVerified: boolean;
@@ -270,8 +228,6 @@ export function validateTaxSummary(
     accountCount += r.accountCount;
   }
   const totals = checkTotalsAndBalance(totalsObj, rollupDebit, rollupCredit, maxImbalance);
-  const dispositionCount = validateDispositions(input["dispositions"]);
-  const form1099Count = validateForm1099s(input["form1099s"]);
   const { sealPresent, sealVerified } = checkSeal(input, options);
   return {
     valid: true,
@@ -284,8 +240,9 @@ export function validateTaxSummary(
     netIncomeCents: totals.netIncome,
     rollupCount: rollups.length,
     accountCount,
-    dispositionCount,
-    form1099Count,
+    dispositionCount: validateDispositions(input["dispositions"]),
+    form1099Count: validateForm1099s(input["form1099s"]),
+    w2Count: validateW2Summaries(input["w2Summaries"]),
+    k1Count: validateK1Summaries(input["k1Summaries"]),
   };
 }
-

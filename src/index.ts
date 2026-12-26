@@ -1,6 +1,6 @@
 /**
  * sovereign-tax-export: Zero-dependency TypeScript US tax-prep export adapters
- * consuming standardized TaxSummaryJson v1.0 documents.
+ * consuming standardized TaxSummaryJson v1.0 documents (standalone or via sovereign.module.v1).
  */
 export type {
   AccountClass,
@@ -11,8 +11,11 @@ export type {
   Form1099Type,
   Form8949Box,
   Form8949TermFilter,
+  FormW2Summary,
   HoldingTerm,
   NormalSide,
+  ScheduleK1FormType,
+  ScheduleK1Summary,
   TaxCategoryRollup,
   TaxExportFormat,
   TaxExportOptions,
@@ -61,6 +64,44 @@ export {
 } from "./sanitize.js";
 export { validateTaxSummary } from "./validate.js";
 export {
+  EXPORT_MANIFEST_SCHEMA_VERSION,
+  buildExportManifest,
+  buildReconciliationSummary,
+  exportTaxSummaryWithGate,
+  runPreExportGate,
+  verifyBalanceSheetInvariant,
+  verifyExportManifest,
+  type BalanceSheetBasis,
+  type BalanceSheetCheck,
+  type ExportAttestation,
+  type ExportAttestationInput,
+  type ExportManifest,
+  type Form1099Reconciliation,
+  type GatedExportOptions,
+  type GatedExportResult,
+  type K1Reconciliation,
+  type PreExportGateOptions,
+  type PreExportVerification,
+  type ReconciliationSummary,
+  type W2Reconciliation,
+} from "./gate.js";
+export {
+  SOVEREIGN_MODULE_CONTRACT,
+  TAX_EXPORT_MODULE_CONTRACT_TAG,
+  TAX_EXPORT_MODULE_ID,
+  TAX_EXPORT_MODULE_MANIFEST,
+  TAX_EXPORT_STORAGE_SUBDIR,
+  createTaxExportModuleAdapter,
+  resolveTaxExportStorageDir,
+  type ContextSeatRole,
+  type ModuleExportOptions,
+  type ModuleExportResult,
+  type SovereignModuleManifest,
+  type SuiteContextPatch,
+  type SuiteContextState,
+  type TaxExportModuleAdapter,
+} from "./module.js";
+export {
   assertEntityType,
   assertTaxYear,
   getForm1099Mappings,
@@ -79,6 +120,7 @@ export { renderTxf, type TxfAdapterOutput } from "./formats/txf.js";
 export { renderTaxSuiteCsv, type CsvSuiteFormat, type CsvSuiteOutput } from "./formats/csv-suites.js";
 export { renderUltraTaxXlsx, type XlsxAdapterOutput } from "./formats/xlsx.js";
 export { renderForm8949Csv, type Form8949Output } from "./formats/form8949.js";
+export { SOVEREIGN_CROWN_SVG, formatPreviewJson, formatPreviewText } from "./cli/preview.js";
 export {
   buildFeedbackUrl,
   formatFeedbackOutput,

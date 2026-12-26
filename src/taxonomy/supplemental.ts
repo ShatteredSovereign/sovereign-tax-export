@@ -41,14 +41,14 @@ const YEAR_METADATA: Readonly<Record<TaxYear, TaxYearMetadata>> = {
     revision: "2025.1",
     form1099NecThresholdDollars: THRESHOLD_2025_DOLLARS,
     form1099MiscThresholdDollars: THRESHOLD_2025_DOLLARS,
-    supportedEntities: ["1040-sch-c", "1120s", "1065"],
+    supportedEntities: ["1040-sch-c", "1120s", "1065", "1120"],
   },
   [TAX_YEAR_2026]: {
     taxYear: TAX_YEAR_2026,
     revision: "2026.1",
     form1099NecThresholdDollars: THRESHOLD_2026_DOLLARS,
     form1099MiscThresholdDollars: THRESHOLD_2026_DOLLARS,
-    supportedEntities: ["1040-sch-c", "1120s", "1065"],
+    supportedEntities: ["1040-sch-c", "1120s", "1065", "1120"],
   },
 };
 

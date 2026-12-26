@@ -1,7 +1,7 @@
 {
   "name": "sovereign-tax-export",
   "version": "0.2.0",
-  "description": "Zero-dependency TypeScript US tax-prep export adapters (.txf v042, UltraTax CSV/XLSX, CCH, Lacerte, Drake, Form 8949) for TaxSummaryJson v1.0, Grok Build, and Node.js.",
+  "description": "Zero-dependency TypeScript US tax-prep export adapters (Drake, UltraTax CS, ProConnect/Lacerte, CCH Axcess/ProSystem fx, TaxAct, TXF v042, Form 8949) with sovereign.module.v1 bolt-in contract, pre-export verification gate, and SHA-256 manifests for Grok Build and Node.js.",
   "license": "MIT",
   "author": "Tyler Tolbert",
   "type": "module",
@@ -49,7 +49,11 @@
     "cursor",
     "typescript",
     "zero-dependency",
-    "cli"
+    "cli",
+    "proconnect",
+    "taxact",
+    "form-1120",
+    "sovereign-module"
   ],
   "scripts": {
     "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json",

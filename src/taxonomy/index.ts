@@ -1,6 +1,6 @@
 /**
  * Public entry points for versioned IRS tax-line taxonomies (2025, 2026)
- * across Form 1040 Schedule C, Form 1120-S, Form 1065, Form 8949, and Form 1099.
+ * across Form 1040 Schedule C, Form 1120-S, Form 1065, Form 1120, Form 8949, and Form 1099.
  */
 import { fail } from "../errors.js";
 import {
@@ -11,6 +11,7 @@ import {
   type TaxYear,
 } from "../types.js";
 import { getForm1065Taxonomy } from "./form-1065.js";
+import { getForm1120Taxonomy } from "./form-1120.js";
 import { getForm1120STaxonomy } from "./form-1120s.js";
 import { getScheduleCTaxonomy } from "./sch-c.js";
 import type { TaxLineMapping } from "./types.js";
@@ -31,6 +32,13 @@ export {
 const TAX_YEAR_2025 = 2025;
 const TAX_YEAR_2026 = 2026;
 
+const ENTITY_FORM_LABELS: ReadonlyMap<EntityType, string> = new Map([
+  ["1040-sch-c", "1040 Sch C"],
+  ["1120s", "1120-S"],
+  ["1065", "1065"],
+  ["1120", "1120"],
+]);
+
 /** Validates and narrows an integer tax year to a supported TaxYear (2025 | 2026). */
 export function assertTaxYear(year: number): TaxYear {
   if (year === TAX_YEAR_2025 || year === TAX_YEAR_2026) return year;
@@ -42,7 +50,12 @@ export function assertTaxYear(year: number): TaxYear {
 
 /** Validates and narrows a string to a supported EntityType. */
 export function assertEntityType(entityType: string): EntityType {
-  if (entityType === "1040-sch-c" || entityType === "1120s" || entityType === "1065") {
+  if (
+    entityType === "1040-sch-c" ||
+    entityType === "1120s" ||
+    entityType === "1065" ||
+    entityType === "1120"
+  ) {
     return entityType;
   }
   fail(
@@ -56,11 +69,12 @@ export function getTaxonomy(taxYear: TaxYear, entityType: EntityType): readonly 
   assertTaxYear(taxYear);
   if (entityType === "1040-sch-c") return getScheduleCTaxonomy();
   if (entityType === "1120s") return getForm1120STaxonomy();
+  if (entityType === "1120") return getForm1120Taxonomy();
   return getForm1065Taxonomy();
 }
 
 function unmappedFallback(category: string, accountClass: AccountClass, entityType: EntityType): TaxLineMapping {
-  const form = entityType === "1040-sch-c" ? "1040 Sch C" : entityType === "1120s" ? "1120-S" : "1065";
+  const form = ENTITY_FORM_LABELS.get(entityType) ?? "1065";
   return {
     category,
     accountClass,
@@ -72,6 +86,7 @@ function unmappedFallback(category: string, accountClass: AccountClass, entityTy
     cchGroupCode: "UNMAPPED",
     lacerteCode: "UNMAPPED",
     drakeCode: "UNMAPPED",
+    taxActCode: "UNMAPPED",
     mapped: false,
   };
 }
