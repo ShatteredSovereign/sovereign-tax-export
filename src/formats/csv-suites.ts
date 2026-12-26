@@ -16,6 +16,12 @@ import type {
   TaxSummaryJson,
   TaxYear,
 } from "../types.js";
+import {
+  getAdapterFieldWidths,
+  truncateField,
+  truncationWarning,
+  type TruncatedFieldWarning,
+} from "./field-width.js";
 
 /** Supported CSV tax-prep suite identifiers. */
 export type CsvSuiteFormat =
@@ -31,6 +37,7 @@ export interface CsvSuiteOutput {
   readonly content: string;
   readonly recordCount: number;
   readonly unmappedCategories: readonly string[];
+  readonly truncatedFields: readonly TruncatedFieldWarning[];
   readonly tieOut: ExportTieOut;
 }
 
@@ -128,7 +135,7 @@ const ROW_FORMATTERS: ReadonlyMap<CsvSuiteFormat, RowFormatter> = new Map([
       [
         acctNo,
         desc,
-        escapeCsvText(row.mapping.lacerteCode),
+        escapeCsvText(row.mapping.proConnectCode),
         formLine,
         escapeCsvNumeric(formatCents(row.debitCents)),
         escapeCsvNumeric(formatCents(row.creditCents)),
@@ -158,12 +165,36 @@ const ROW_FORMATTERS: ReadonlyMap<CsvSuiteFormat, RowFormatter> = new Map([
   ],
 ]);
 
-function formatSuiteRow(suite: CsvSuiteFormat, row: FlattenedTaxRow): string {
-  const acctNo = escapeCsvText(row.account.accountNumber);
-  const desc = escapeCsvText(row.account.accountName);
+function collectTruncation(
+  suite: CsvSuiteFormat,
+  account: TaxSummaryAccountLine,
+): { acctNo: string; desc: string; warnings: TruncatedFieldWarning[] } {
+  const widths = getAdapterFieldWidths(suite);
+  const warnings: TruncatedFieldWarning[] = [];
+  const acctWarn = truncationWarning(suite, "accountNumber", account.accountNumber, widths.accountNumber);
+  const descWarn = truncationWarning(suite, "description", account.accountName, widths.description);
+  if (acctWarn !== undefined) warnings.push(acctWarn);
+  if (descWarn !== undefined) warnings.push(descWarn);
+  return {
+    acctNo: truncateField(account.accountNumber, widths.accountNumber),
+    desc: truncateField(account.accountName, widths.description),
+    warnings,
+  };
+}
+
+function formatSuiteRow(suite: CsvSuiteFormat, row: FlattenedTaxRow): {
+  line: string;
+  warnings: TruncatedFieldWarning[];
+} {
+  const cut = collectTruncation(suite, row.account);
+  const acctNo = escapeCsvText(cut.acctNo);
+  const desc = escapeCsvText(cut.desc);
   const formLine = escapeCsvText(row.mapping.irsForm + " " + row.mapping.irsLine);
   const formatter = ROW_FORMATTERS.get(suite);
-  return formatter !== undefined ? formatter(row, acctNo, desc, formLine) : "";
+  return {
+    line: formatter !== undefined ? formatter(row, acctNo, desc, formLine) : "",
+    warnings: cut.warnings,
+  };
 }
 
 /** Emits a deterministic tax-mapped Trial Balance CSV for UltraTax, CCH, Lacerte, ProConnect, Drake, or TaxAct. */
@@ -180,14 +211,18 @@ export function renderTaxSuiteCsv(
   );
   const header = SUITE_HEADERS.get(suite) ?? [];
   const lines: string[] = [header.join(",")];
+  const truncatedFields: TruncatedFieldWarning[] = [];
   for (const row of rows) {
-    lines.push(formatSuiteRow(suite, row));
+    const formatted = formatSuiteRow(suite, row);
+    lines.push(formatted.line);
+    truncatedFields.push(...formatted.warnings);
   }
   const imbalance = totalDebit >= totalCredit ? totalDebit - totalCredit : totalCredit - totalDebit;
   return {
     content: lines.join("\r\n") + "\r\n",
     recordCount: rows.length,
     unmappedCategories: unmapped,
+    truncatedFields,
     tieOut: {
       totalDebitCents: totalDebit,
       totalCreditCents: totalCredit,

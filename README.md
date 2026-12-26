@@ -21,11 +21,18 @@ Zero-dependency TypeScript library and CLI that converts standardized `TaxSummar
 ## Versioned IRS Tax-Line Taxonomy (2025 & 2026)
 
 - **Form 1040 Schedule C** (Sole Proprietorship / Disregarded LLC)
+- **Form 1040 Schedule E** (Rental / Royalty / Pass-Through) with official TXF v042 refs
+- **Form 1040 Schedule F** (Farm) with official TXF v042 refs
 - **Form 1120-S** (S-Corporation, Page 1 + Schedule L)
 - **Form 1065** (Partnership, Page 1 + Guaranteed Payments + Schedule L)
 - **Form 1120** (C-Corporation, Page 1 + Schedule L)
+- **Form 1041** (Fiduciary; TXF v042 has no 1041 refs, so `txfRef` is 0)
+- **Form 990** (Exempt Organization; TXF v042 has no 990 refs, so `txfRef` is 0)
 - **Form 8949 / Schedule D** (Short-term Part I & Long-term Part II dispositions)
 - **Form 1099-NEC / 1099-MISC** summary rollups (versioned thresholds: $600 for 2025, $2,000 for 2026)
+- **Schedule K-1** structured import/export for Form 1065 and Form 1120-S with integer-cent cross-footing
+
+Full IRS line and TXF v042 documentation: [docs/TAXONOMY.md](docs/TAXONOMY.md).
 
 ## Installation
 
@@ -50,6 +57,14 @@ sovereign-tax-export export summary.json --format form8949-csv --term long-term 
 
 # Inspect versioned IRS taxonomy mappings
 sovereign-tax-export taxonomy --tax-year 2026 --entity-type 1065
+sovereign-tax-export taxonomy --tax-year 2026 --entity-type 1040-sch-e
+
+# Structured Schedule K-1 import/export (Form 1065 or 1120-S) with cross-footing
+sovereign-tax-export k1-import k1.json --format json --json
+sovereign-tax-export k1-export k1.json --input-format json --format csv -o k1.csv
+
+# Round-trip diagnostics: unmapped accounts, Schedule L / K-1 tie-out, truncation
+sovereign-tax-export diagnose summary.json --format drake-csv --k1 k1.json --json
 
 # Manual-only update check and opt-in global upgrade (zero background network calls)
 sovereign-tax-export check-update

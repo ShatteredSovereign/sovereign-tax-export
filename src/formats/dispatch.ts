@@ -41,6 +41,21 @@ const ENTITY_ALIASES: ReadonlyMap<string, EntityType> = new Map([
   ["corporation", "1120"],
   ["1040-sch-c", "1040-sch-c"],
   ["sole-prop", "1040-sch-c"],
+  ["1040-sch-e", "1040-sch-e"],
+  ["sch-e", "1040-sch-e"],
+  ["schedule-e", "1040-sch-e"],
+  ["rental", "1040-sch-e"],
+  ["1040-sch-f", "1040-sch-f"],
+  ["sch-f", "1040-sch-f"],
+  ["schedule-f", "1040-sch-f"],
+  ["farm", "1040-sch-f"],
+  ["1041", "1041"],
+  ["fiduciary", "1041"],
+  ["estate", "1041"],
+  ["trust", "1041"],
+  ["990", "990"],
+  ["form-990", "990"],
+  ["exempt", "990"],
 ]);
 
 const CSV_SUITE_MAP: ReadonlyMap<TaxExportFormat, CsvSuiteFormat> = new Map([

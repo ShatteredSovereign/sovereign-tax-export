@@ -10,6 +10,7 @@ import {
   parseCents,
 } from "../sanitize.js";
 import { getForm8949Mapping } from "../taxonomy/index.js";
+import { getAdapterFieldWidths, truncateField } from "./field-width.js";
 import type {
   CapitalDisposition,
   ExportTieOut,
@@ -60,7 +61,7 @@ function formatDispositionRow(item: CapitalDisposition): {
   const washFlag = item.washSale === true ? "Y" : "N";
   const adjCode = item.adjustmentCode ?? (item.washSale === true ? "W" : "");
   const line = [
-    escapeCsvText(item.description),
+    escapeCsvText(truncateField(item.description, getAdapterFieldWidths("form8949-csv").description)),
     escapeCsvNumeric(item.dateAcquired),
     escapeCsvNumeric(item.dateSold),
     escapeCsvText(item.term),

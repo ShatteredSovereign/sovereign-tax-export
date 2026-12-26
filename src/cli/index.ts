@@ -3,9 +3,11 @@
  */
 import { TaxExportError } from "../errors.js";
 import { parseCliArgs } from "./args.js";
-import { executeCommand, type CliIo } from "./commands.js";
+import { executeCommand } from "./commands.js";
+import type { CliIo } from "./help.js";
 
-export type { CliIo } from "./commands.js";
+export type { CliIo } from "./help.js";
+export { formatHelpText } from "./help.js";
 export { parseCliArgs, type ParsedCommand } from "./args.js";
 export { runCheckUpdate, type CheckUpdateResult, type FetchLike } from "./check-update.js";
 export { buildFeedbackUrl, formatFeedbackOutput, redactSensitiveText } from "./feedback.js";

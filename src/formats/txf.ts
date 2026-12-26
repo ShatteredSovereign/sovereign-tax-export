@@ -4,6 +4,7 @@
  * and total tie-out verification.
  */
 import { absBigInt, formatCents, parseCents, sanitizeTxfText } from "../sanitize.js";
+import { getAdapterFieldWidths, truncateField } from "./field-width.js";
 import {
   getForm8949Mapping,
   resolveForm1099Mapping,
@@ -37,7 +38,8 @@ function pushRollupRecord(
   description: string,
 ): void {
   lines.push("TD", "N" + String(txfRef), "C1", "L1", "$" + formatCents(amountCents));
-  const safeDesc = sanitizeTxfText(description);
+  const widths = getAdapterFieldWidths("txf");
+  const safeDesc = truncateField(sanitizeTxfText(description), widths.description);
   if (safeDesc.length > 0) lines.push("X" + safeDesc);
   lines.push("^");
 }
@@ -82,7 +84,7 @@ function pushDispositionRecords(lines: string[], dispositions: readonly CapitalD
       "N" + String(mapping.txfRef),
       "C1",
       "L1",
-      "P" + sanitizeTxfText(d.description),
+      "P" + truncateField(sanitizeTxfText(d.description), getAdapterFieldWidths("txf").description),
       "D" + isoToTxfDate(d.dateAcquired),
       "D" + isoToTxfDate(d.dateSold),
       "$" + formatCents(basis),
