@@ -12,6 +12,7 @@ import {
 import { verifyBalanceSheetInvariant } from "./gate.js";
 import { crossFootScheduleK1 } from "./k1/crossfoot.js";
 import type { K1CrossFootResult, ScheduleK1Package } from "./k1/types.js";
+import { renderTxf } from "./formats/txf.js";
 import { resolveTaxLine } from "./taxonomy/index.js";
 import type {
   EntityType,
@@ -46,6 +47,8 @@ export interface RoundTripDiagnostics {
   readonly entityType: EntityType;
   readonly unmappedAccounts: readonly UnmappedAccountDiagnostic[];
   readonly unmappedCategories: readonly string[];
+  readonly skippedUnmappedCount: number;
+  readonly unmappedLines: readonly { readonly category: string; readonly amountCents: string; readonly reason: string }[];
   readonly balanceSheet: ScheduleLTieOut;
   readonly k1CrossFoot: K1CrossFootResult | null;
   readonly truncatedFields: readonly TruncatedFieldWarning[];
@@ -136,6 +139,41 @@ function k1Errors(result: K1CrossFootResult | null): string[] {
   return errors;
 }
 
+function validationOptionsFrom(options: DiagnosticsOptions): {
+  allowUnsealed: boolean;
+  verifySeal?: boolean;
+} {
+  return {
+    allowUnsealed: options.allowUnsealed ?? true,
+    ...(options.verifySeal !== undefined ? { verifySeal: options.verifySeal } : {}),
+  };
+}
+
+function txfSkipSnapshot(
+  doc: TaxSummaryJson,
+  options: DiagnosticsOptions,
+): { skippedUnmappedCount: number; unmappedLines: RoundTripDiagnostics["unmappedLines"] } {
+  if (options.format !== "txf") return { skippedUnmappedCount: 0, unmappedLines: [] };
+  const txf = renderTxf(doc, options.taxYear, options.entityType);
+  return { skippedUnmappedCount: txf.skippedUnmappedCount, unmappedLines: txf.unmappedLines };
+}
+
+function diagnosticErrors(
+  balanceSheet: ScheduleLTieOut,
+  k1CrossFoot: K1CrossFootResult | null,
+  skippedUnmappedCount: number,
+): string[] {
+  const errors: string[] = [];
+  if (!balanceSheet.balanced) {
+    errors.push("Balance sheet / Schedule L Assets != Liabilities + Equity");
+  }
+  errors.push(...k1Errors(k1CrossFoot));
+  if (skippedUnmappedCount > 0) {
+    errors.push("TXF v042 cannot represent " + String(skippedUnmappedCount) + " non-zero unmapped line(s)");
+  }
+  return errors;
+}
+
 /**
  * Collects structured round-trip diagnostics. Malformed TaxSummaryJson rows
  * fail closed through validateTaxSummary before any diagnostic is emitted.
@@ -144,25 +182,21 @@ export function collectRoundTripDiagnostics(
   doc: TaxSummaryJson,
   options: DiagnosticsOptions,
 ): RoundTripDiagnostics {
-  validateTaxSummary(doc, {
-    allowUnsealed: options.allowUnsealed ?? true,
-    ...(options.verifySeal !== undefined ? { verifySeal: options.verifySeal } : {}),
-  });
+  validateTaxSummary(doc, validationOptionsFrom(options));
   const unmapped = collectUnmapped(doc, options.taxYear, options.entityType);
   const balanceSheet = serializeBalanceSheet(verifyBalanceSheetInvariant(doc.totals));
   const k1CrossFoot = options.k1Package !== undefined ? crossFootScheduleK1(options.k1Package) : null;
   const truncatedFields = collectTruncations(doc, options.format);
-  const errors: string[] = [];
-  if (!balanceSheet.balanced) {
-    errors.push("Balance sheet / Schedule L Assets != Liabilities + Equity");
-  }
-  errors.push(...k1Errors(k1CrossFoot));
+  const txf = txfSkipSnapshot(doc, options);
+  const errors = diagnosticErrors(balanceSheet, k1CrossFoot, txf.skippedUnmappedCount);
   return {
     format: options.format,
     taxYear: options.taxYear,
     entityType: options.entityType,
     unmappedAccounts: unmapped.accounts,
     unmappedCategories: unmapped.categories,
+    skippedUnmappedCount: txf.skippedUnmappedCount,
+    unmappedLines: txf.unmappedLines,
     balanceSheet,
     k1CrossFoot,
     truncatedFields,

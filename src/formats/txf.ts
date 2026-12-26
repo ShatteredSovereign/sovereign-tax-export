@@ -1,7 +1,7 @@
 /**
  * Tax Exchange Format (TXF v042) deterministic emitter with CRLF line endings,
  * rollup detail records, Form 8949 capital disposition records, Form 1099 rollups,
- * and total tie-out verification.
+ * and fail-closed tracking of amounts that TXF v042 cannot represent.
  */
 import { absBigInt, formatCents, parseCents, sanitizeTxfText } from "../sanitize.js";
 import { getAdapterFieldWidths, truncateField } from "./field-width.js";
@@ -21,6 +21,14 @@ import type {
 } from "../types.js";
 
 const CRLF = "\r\n";
+
+/** One source line that TXF v042 cannot represent. */
+export interface TxfUnmappedLine {
+  readonly source: "rollup" | "form1099";
+  readonly category: string;
+  readonly amountCents: string;
+  readonly reason: "unmapped" | "txf-ref-zero" | "unmapped-1099";
+}
 
 function isoToTxfDate(isoDate: string): string {
   const parts = isoDate.split("-");
@@ -44,33 +52,74 @@ function pushRollupRecord(
   lines.push("^");
 }
 
+interface RollupEmitState {
+  count: number;
+  unmapped: string[];
+  skipped: TxfUnmappedLine[];
+  debit: bigint;
+  credit: bigint;
+  sourceNet: bigint;
+  emittedNet: bigint;
+}
+
+function recordSkip(
+  state: RollupEmitState,
+  category: string,
+  amount: bigint,
+  reason: TxfUnmappedLine["reason"],
+): void {
+  if (reason === "unmapped") state.unmapped.push(category);
+  state.skipped.push({
+    source: "rollup",
+    category,
+    amountCents: amount.toString(),
+    reason,
+  });
+}
+
+function emitOrSkipRollup(
+  lines: string[],
+  rollup: TaxCategoryRollup,
+  ctx: { readonly taxYear: TaxYear; readonly entityType: EntityType },
+  state: RollupEmitState,
+): void {
+  const rNet = parseCents(rollup.netBalanceCents, "rollup.netBalanceCents");
+  const mapping = resolveTaxLine(rollup.category, rollup.accountClass, ctx.taxYear, ctx.entityType);
+  if (!mapping.mapped) {
+    recordSkip(state, rollup.category, rNet, "unmapped");
+    return;
+  }
+  if (mapping.txfRef === 0) {
+    recordSkip(state, rollup.category, rNet, "txf-ref-zero");
+    return;
+  }
+  pushRollupRecord(lines, mapping.txfRef, rNet, mapping.irsForm + " " + mapping.irsLine + " - " + rollup.category);
+  state.count += 1;
+  state.emittedNet += rNet;
+}
+
 function pushRollups(
   lines: string[],
   rollups: readonly TaxCategoryRollup[],
   taxYear: TaxYear,
   entityType: EntityType,
-): { count: number; unmapped: string[]; debit: bigint; credit: bigint; net: bigint } {
-  const unmapped: string[] = [];
-  let count = 0;
-  let debit = 0n;
-  let credit = 0n;
-  let net = 0n;
-
+): RollupEmitState {
+  const state: RollupEmitState = {
+    count: 0,
+    unmapped: [],
+    skipped: [],
+    debit: 0n,
+    credit: 0n,
+    sourceNet: 0n,
+    emittedNet: 0n,
+  };
   for (const rollup of rollups) {
-    debit += parseCents(rollup.debitCents, "rollup.debitCents");
-    credit += parseCents(rollup.creditCents, "rollup.creditCents");
-    const rNet = parseCents(rollup.netBalanceCents, "rollup.netBalanceCents");
-    const mapping = resolveTaxLine(rollup.category, rollup.accountClass, taxYear, entityType);
-    if (!mapping.mapped) {
-      unmapped.push(rollup.category);
-      continue;
-    }
-    if (mapping.txfRef === 0) continue;
-    pushRollupRecord(lines, mapping.txfRef, rNet, mapping.irsForm + " " + mapping.irsLine + " - " + rollup.category);
-    count += 1;
-    net += rNet;
+    state.debit += parseCents(rollup.debitCents, "rollup.debitCents");
+    state.credit += parseCents(rollup.creditCents, "rollup.creditCents");
+    state.sourceNet += parseCents(rollup.netBalanceCents, "rollup.netBalanceCents");
+    emitOrSkipRollup(lines, rollup, { taxYear, entityType }, state);
   }
-  return { count, unmapped, debit, credit, net };
+  return state;
 }
 
 function pushDispositionRecords(lines: string[], dispositions: readonly CapitalDisposition[]): number {
@@ -96,14 +145,35 @@ function pushDispositionRecords(lines: string[], dispositions: readonly CapitalD
   return count;
 }
 
-function push1099Records(lines: string[], items: readonly Form1099Summary[], taxYear: TaxYear): number {
+function push1099Records(
+  lines: string[],
+  items: readonly Form1099Summary[],
+  taxYear: TaxYear,
+  skipped: TxfUnmappedLine[],
+): number {
   let count = 0;
   for (const item of items) {
     const mapping = resolveForm1099Mapping(taxYear, item.formType, item.boxCode);
-    if (mapping === undefined) continue;
     const amount = parseCents(item.amountCents, "form1099s.amountCents");
+    if (mapping === undefined) {
+      skipped.push({
+        source: "form1099",
+        category: item.formType + " Box " + item.boxCode,
+        amountCents: amount.toString(),
+        reason: "unmapped-1099",
+      });
+      continue;
+    }
     pushRollupRecord(lines, mapping.txfRef, amount, item.formType + " Box " + item.boxCode + " " + item.recipientName);
     count += 1;
+  }
+  return count;
+}
+
+function skippedNonZeroCount(lines: readonly TxfUnmappedLine[]): number {
+  let count = 0;
+  for (const line of lines) {
+    if (line.amountCents !== "0") count += 1;
   }
   return count;
 }
@@ -113,6 +183,12 @@ export interface TxfAdapterOutput {
   readonly content: string;
   readonly recordCount: number;
   readonly unmappedCategories: readonly string[];
+  readonly unmappedLines: readonly TxfUnmappedLine[];
+  readonly skippedUnmappedCount: number;
+  readonly sourceTotalDebitCents: bigint;
+  readonly sourceTotalCreditCents: bigint;
+  readonly sourceNetAmountCents: bigint;
+  readonly emittedNetAmountCents: bigint;
   readonly tieOut: ExportTieOut;
 }
 
@@ -127,17 +203,25 @@ export function renderTxf(
   pushHeader(lines, exportDate ?? doc.period.endDate);
   const rolled = pushRollups(lines, doc.rollups, taxYear, entityType);
   const dispCount = pushDispositionRecords(lines, doc.dispositions ?? []);
-  const f1099Count = push1099Records(lines, doc.form1099s ?? [], taxYear);
+  const f1099Count = push1099Records(lines, doc.form1099s ?? [], taxYear, rolled.skipped);
   const imbalance = absBigInt(rolled.debit - rolled.credit);
+  const skippedUnmappedCount = skippedNonZeroCount(rolled.skipped);
+  const sourceBalanced = imbalance === 0n;
   return {
     content: lines.join(CRLF) + CRLF,
     recordCount: rolled.count + dispCount + f1099Count,
     unmappedCategories: rolled.unmapped,
+    unmappedLines: rolled.skipped,
+    skippedUnmappedCount,
+    sourceTotalDebitCents: rolled.debit,
+    sourceTotalCreditCents: rolled.credit,
+    sourceNetAmountCents: rolled.sourceNet,
+    emittedNetAmountCents: rolled.emittedNet,
     tieOut: {
       totalDebitCents: rolled.debit,
       totalCreditCents: rolled.credit,
-      netAmountCents: rolled.net,
-      balanced: imbalance === 0n,
+      netAmountCents: rolled.emittedNet,
+      balanced: sourceBalanced && skippedUnmappedCount === 0,
       imbalanceCents: imbalance,
     },
   };

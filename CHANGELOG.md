@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- Map Form 1065 guaranteed payments to TXF ref 455 only from box 4c (or 4a+4b when 4c is absent), fail closed when 4a+4b !== 4c, keep Form 1120-S K-1 TXF refs separate from Form 1065, and add qualified dividends, §199A QBI, and Form 1041 K-1 box catalogs.
+- Stop TXF v042 from silently skipping `txfRef` 0 / unmapped non-zero amounts behind `balanced: true`; track `unmappedLines` / `skippedUnmappedCount` and compute emitted TXF totals separately from source trial-balance totals.
+- Add strict EIN/SSN/TIN format validation with structured error codes, Form 990 Part IX/X completeness tie-out, and Form 1041 Schedule B DNI plus Line 20 statutory exemption checks.
 - Add Form 1041, Form 990, Schedule E, and Schedule F line taxonomies across TXF v042 and UltraTax, CCH, Lacerte, ProConnect, Drake, and TaxAct, with documented IRS lines and official TXF v042 refs where the spec assigns them.
 - Add structured Schedule K-1 import/export for Form 1065 and Form 1120-S with integer-cent preservation and fail-closed partner/shareholder cross-footing.
 - Add round-trip diagnostics for unmapped accounts, balance-sheet / Schedule L / K-1 tie-out, adapter field truncation, and malformed-row rejection.

@@ -41,7 +41,8 @@ describe("US tax-prep adapters", () => {
     expect(text).toContain("TD\r\nN304\r\nC1\r\nL1\r\n$15000.00\r\n");
     expect(text).toContain("TD\r\nN321\r\nC1\r\nL1\r\nP100 sh ACME Corp\r\n");
     expect(text).toContain("TD\r\nN681\r\nC1\r\nL1\r\n$8500.00\r\n");
-    expect(res.tieOut.balanced).toBe(true);
+    expect(res.tieOut.balanced).toBe(false);
+    expect(res.skippedUnmappedCount).toBeGreaterThan(0);
     expect(res.sealVerified).toBe(true);
     expect(res.recordCount).toBe(7);
   });

@@ -5,9 +5,11 @@ This catalog documents the 2025/2026 taxonomies added for Form 1041, Form 990, S
 ## TXF v042 coverage notes
 
 - Schedule E and Schedule F use official TXF v042 reference numbers.
-- TXF v042 assigns **no** Form 1041 or Form 990 reference numbers. Those rows use `txfRef` `0` and are omitted from TXF emission.
-- TXF v042 assigns **no** Schedule E or Schedule F depreciation reference. Those rows use `txfRef` `0`.
-- Schedule K-1 box TXF refs use the official TXF v042 K-1 worksheet numbers where assigned.
+- TXF v042 assigns **no** Form 1041 or Form 990 reference numbers. Those rows use `txfRef` `0`. Non-zero amounts on those lines are tracked as unmapped TXF lines and force `balanced: false`.
+- TXF v042 assigns **no** Schedule E or Schedule F depreciation reference. Those rows use `txfRef` `0` and are never silently dropped behind a balanced TXF tie-out.
+- Form 1065 Schedule K-1 box TXF refs use the official TXF v042 K-1 worksheet numbers where assigned.
+- Form 1120-S Schedule K-1 boxes never reuse Form 1065 K-1 TXF refs; those boxes use `txfRef` `0`.
+- Form 1065 guaranteed payments map TXF ref `455` only from box `4c` (or from `4a + 4b` when `4c` is absent). Boxes `4a` and `4b` use `txfRef` `0` so guaranteed payments are never double-counted.
 
 ## Form 1040 Schedule E
 
@@ -94,6 +96,8 @@ TXF v042 ref is `0` for every Form 1041 line.
 | `expense.other` / `income_statement.expenses` | Line 15a Other deductions not subject to the 2% floor |
 | `expense.nol` | Line 15b Net operating loss deduction |
 | `deduction.distribution` | Line 18 Income distribution deduction |
+| `deduction.exemption` | Line 20 Exemption (`$600` estate / `$300` simple trust / `$100` complex trust) |
+| `income.dni` | Schedule B Line 8 Distributable net income |
 
 ## Form 990
 
@@ -124,30 +128,38 @@ TXF v042 ref is `0` for every Form 990 line.
 | `income_statement.expenses` | Part IX Line 24e Other expenses |
 | `balance_sheet.assets` | Part X Line 16 Total assets |
 | `balance_sheet.liabilities` | Part X Line 26 Total liabilities |
+| `expense.program_services` | Part IX Line 25 Col B Program service expenses |
+| `expense.management_general` | Part IX Line 25 Col C Management and general expenses |
+| `expense.fundraising_expense` | Part IX Line 25 Col D Fundraising expenses |
+| `balance_sheet.net_assets_without_donor_restrictions` | Part X Line 27 Net assets without donor restrictions |
+| `balance_sheet.net_assets_with_donor_restrictions` | Part X Line 28 Net assets with donor restrictions |
 | `balance_sheet.equity` | Part X Line 32 Total net assets or fund balances |
 
 ## Schedule K-1 TXF v042 refs
 
-Form 1065 and Form 1120-S K-1 boxes use official TXF v042 K-1 worksheet refs where assigned. Boxes with no TXF v042 ref use `0`.
+Form 1065 K-1 boxes use official TXF v042 K-1 worksheet refs where assigned. Form 1120-S K-1 boxes never reuse those Form 1065 refs. Form 1041 K-1 boxes have no TXF v042 refs. Boxes with no TXF v042 ref use `0`.
 
-| 1065 box | 1120-S box | Description | TXF v042 |
-|---|---|---|---|
-| 1 | 1 | Ordinary business income (loss) | 448 |
-| 2 | 2 | Net rental real estate income (loss) | 449 |
-| 3 | 3 | Other net rental income (loss) | 450 |
-| 4a / 4b / 4c | — | Guaranteed payments | 455 |
-| 5 | 4 | Interest income | 451 |
-| 6a | 5a | Ordinary dividends | 452 |
-| 7 | 6 | Royalties | 527 |
-| 8 | 7 | Net short-term capital gain (loss) | 453 |
-| 9a | 8a | Net long-term capital gain (loss) | 454 |
-| 10 | 9 | Net section 1231 gain (loss) | 456 |
-| 11 | 10 | Other income (loss) | 676 |
-| 12 | 11 | Section 179 deduction | 0 |
-| 13 | 12 | Other deductions | 0 |
-| 14 | — | Self-employment earnings (loss) | 0 |
-| 18 | 16 | Tax-exempt income and nondeductible expenses | 528 |
-| 19 | 16d | Distributions | 0 |
+| 1065 box | 1120-S box | 1041 box | Description | 1065 TXF v042 |
+|---|---|---|---|---|
+| 1 | 1 | 6 | Ordinary business income (loss) | 448 |
+| 2 | 2 | 7 | Net rental real estate income (loss) | 449 |
+| 3 | 3 | 8 | Other net rental income (loss) | 450 |
+| 4c | — | — | Total guaranteed payments | 455 |
+| 4a / 4b | — | — | Guaranteed payments for services / capital | 0 (rolled into 4c) |
+| 5 | 4 | 1 | Interest income | 451 |
+| 6a | 5a | 2a | Ordinary dividends | 452 |
+| 6b | 5b | 2b | Qualified dividends | 0 |
+| 7 | 6 | — | Royalties | 527 |
+| 8 | 7 | 3 | Net short-term capital gain (loss) | 453 |
+| 9a | 8a | 4a | Net long-term capital gain (loss) | 454 |
+| 10 | 9 | — | Net section 1231 gain (loss) | 456 |
+| 11 | 10 | 5 | Other income (loss) | 676 |
+| 12 | 11 | — | Section 179 deduction | 0 |
+| 13 | 12 | 9 | Other / directly apportioned deductions | 0 |
+| 14 | — | — | Self-employment earnings (loss) | 0 |
+| 18 | 16 | — | Tax-exempt income and nondeductible expenses | 528 |
+| 19 | 16d | — | Distributions | 0 |
+| 20Z | 17V | — | Section 199A qualified business income | 0 |
 
 ## Adapter field widths
 

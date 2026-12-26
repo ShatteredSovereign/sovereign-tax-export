@@ -5,6 +5,8 @@ export { getK1BoxCatalog, resolveK1Box, assertK1FormType } from "./boxes.js";
 export { parseK1Cents } from "./cents.js";
 export { parseK1Csv, renderK1Csv } from "./csv.js";
 export { assertK1CrossFoot, crossFootScheduleK1 } from "./crossfoot.js";
+export { assertGuaranteedPaymentCrossFoot, guaranteedPaymentTxfCents } from "./guaranteed.js";
+export { selectK1TxfEntries, type K1TxfEntry } from "./txf-select.js";
 export { exportScheduleK1, type K1ExportResult } from "./export.js";
 export { assertK1IoFormat, importScheduleK1, summarizeK1Package } from "./parse.js";
 export { HUNDRED_PERCENT_TEN_THOUSANDTHS, parsePercentTenThousandths } from "./percent.js";

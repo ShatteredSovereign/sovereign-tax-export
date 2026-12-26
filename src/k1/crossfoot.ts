@@ -5,6 +5,7 @@
  */
 import { fail } from "../errors.js";
 import { parseCents } from "../sanitize.js";
+import { assertGuaranteedPaymentCrossFoot } from "./guaranteed.js";
 import { HUNDRED_PERCENT_TEN_THOUSANDTHS, parsePercentTenThousandths } from "./percent.js";
 import type { K1BoxMismatch, K1CrossFootResult, K1Recipient, ScheduleK1Package } from "./types.js";
 
@@ -101,6 +102,15 @@ function mismatchDetail(result: K1CrossFootResult): string {
   return parts.join("; ");
 }
 
+function assertPackageGuaranteedPayments(pkg: ScheduleK1Package): void {
+  assertGuaranteedPaymentCrossFoot(pkg.formType, pkg.scheduleK, "scheduleK");
+  for (let i = 0; i < pkg.partners.length; i += 1) {
+    const partner = pkg.partners[i];
+    if (partner === undefined) continue;
+    assertGuaranteedPaymentCrossFoot(pkg.formType, partner.boxes, "partners[" + String(i) + "].boxes");
+  }
+}
+
 /** Cross-foots a K-1 package and fails closed with a clear diagnostic on any mismatch. */
 export function assertK1CrossFoot(pkg: ScheduleK1Package): K1CrossFootResult {
   const result = crossFootScheduleK1(pkg);
@@ -113,5 +123,6 @@ export function assertK1CrossFoot(pkg: ScheduleK1Package): K1CrossFootResult {
   if (!ok) {
     fail("K1_CROSSFOOT_MISMATCH", "Schedule K-1 cross-foot failed: " + mismatchDetail(result));
   }
+  assertPackageGuaranteedPayments(pkg);
   return result;
 }

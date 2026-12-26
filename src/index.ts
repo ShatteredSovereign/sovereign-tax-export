@@ -11,6 +11,9 @@ export type {
   Form1099Type,
   Form8949Box,
   Form8949TermFilter,
+  Form1041Completeness,
+  Form1041EntityKind,
+  Form990Completeness,
   FormW2Summary,
   HoldingTerm,
   NormalSide,
@@ -63,6 +66,13 @@ export {
   sanitizeTxfText,
 } from "./sanitize.js";
 export { validateTaxSummary } from "./validate.js";
+export { assertEin, assertSsn, assertTin, assertTinLast4 } from "./validate-tin.js";
+export {
+  computeForm1041DniCents,
+  statutoryForm1041ExemptionCents,
+  validateForm1041Completeness,
+  validateForm990Completeness,
+} from "./validate-completeness.js";
 export {
   EXPORT_MANIFEST_SCHEMA_VERSION,
   buildExportManifest,
@@ -116,7 +126,7 @@ export {
   type TaxYearMetadata,
 } from "./taxonomy/index.js";
 export { assertExportFormat, exportTaxSummary } from "./formats/dispatch.js";
-export { renderTxf, type TxfAdapterOutput } from "./formats/txf.js";
+export { renderTxf, type TxfAdapterOutput, type TxfUnmappedLine } from "./formats/txf.js";
 export { renderTaxSuiteCsv, type CsvSuiteFormat, type CsvSuiteOutput } from "./formats/csv-suites.js";
 export { renderUltraTaxXlsx, type XlsxAdapterOutput } from "./formats/xlsx.js";
 export { renderForm8949Csv, type Form8949Output } from "./formats/form8949.js";
@@ -138,9 +148,12 @@ export {
 export {
   assertK1CrossFoot,
   assertK1FormType,
+  assertGuaranteedPaymentCrossFoot,
   crossFootScheduleK1,
   exportScheduleK1,
   getK1BoxCatalog,
+  guaranteedPaymentTxfCents,
+  selectK1TxfEntries,
   assertK1IoFormat,
   importScheduleK1,
   parseK1Cents,
@@ -155,6 +168,7 @@ export {
   type K1ExportResult,
   type K1IoFormat,
   type K1Recipient,
+  type K1TxfEntry,
   type ScheduleK1Package,
 } from "./k1/index.js";
 export { SOVEREIGN_CROWN_SVG, formatPreviewJson, formatPreviewText } from "./cli/preview.js";

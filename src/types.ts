@@ -49,7 +49,7 @@ export type Form8949Box = "A" | "B" | "C" | "D" | "E" | "F";
 export type Form1099Type = "1099-NEC" | "1099-MISC";
 
 /** Supported Schedule K-1 entity form types. */
-export type ScheduleK1FormType = "1120-S" | "1065";
+export type ScheduleK1FormType = "1120-S" | "1065" | "1041";
 
 /** All supported IRS taxonomy years. */
 export const SUPPORTED_TAX_YEARS: readonly TaxYear[] = [2025, 2026] as const;
@@ -92,6 +92,7 @@ export const PACKAGE_VERSION = "0.2.0";
 export interface TaxSummaryEntity {
   readonly name: string;
   readonly entityType?: string;
+  readonly ein?: string;
   readonly einLast4?: string;
   readonly accountingMethod?: "cash" | "accrual";
 }
@@ -167,6 +168,7 @@ export interface CapitalDisposition {
 export interface Form1099Summary {
   readonly formType: Form1099Type;
   readonly recipientName: string;
+  readonly tin?: string;
   readonly tinLast4?: string;
   readonly boxCode: string;
   readonly amountCents: string;
@@ -176,6 +178,7 @@ export interface Form1099Summary {
 /** Summary rollup for IRS Form W-2 employee wages and withholdings. */
 export interface FormW2Summary {
   readonly employeeName: string;
+  readonly ssn?: string;
   readonly ssnLast4?: string;
   readonly wagesCents: string;
   readonly federalTaxWithheldCents?: string;
@@ -185,10 +188,11 @@ export interface FormW2Summary {
   readonly stateTaxWithheldCents?: string;
 }
 
-/** Summary rollup for IRS Schedule K-1 (Form 1120-S or Form 1065). */
+/** Summary rollup for IRS Schedule K-1 (Form 1120-S, Form 1065, or Form 1041). */
 export interface ScheduleK1Summary {
   readonly formType: ScheduleK1FormType;
   readonly recipientName: string;
+  readonly tin?: string;
   readonly tinLast4?: string;
   /** Ownership percentage as a fixed decimal string (e.g. "50.00" for 50%). */
   readonly ownershipPercent: string;
@@ -220,7 +224,37 @@ export interface TaxSummaryJson {
   readonly form1099s?: readonly Form1099Summary[];
   readonly w2Summaries?: readonly FormW2Summary[];
   readonly k1Summaries?: readonly ScheduleK1Summary[];
+  readonly form990?: Form990Completeness;
+  readonly form1041?: Form1041Completeness;
   readonly integrity?: TaxSummaryIntegrity;
+}
+
+/** Form 990 Part IX functional-expense columns and Part X donor-restriction split. */
+export interface Form990Completeness {
+  readonly programServicesCents: string;
+  readonly managementGeneralCents: string;
+  readonly fundraisingCents: string;
+  readonly totalFunctionalExpensesCents: string;
+  readonly netAssetsWithoutDonorRestrictionsCents: string;
+  readonly netAssetsWithDonorRestrictionsCents: string;
+  readonly totalNetAssetsCents?: string;
+}
+
+/** Form 1041 entity classification used for Line 20 exemption and Schedule B DNI. */
+export type Form1041EntityKind = "estate" | "simple-trust" | "complex-trust";
+
+/** Form 1041 Schedule B DNI components and Line 20 exemption (integer-cent strings). */
+export interface Form1041Completeness {
+  readonly entityKind: Form1041EntityKind;
+  readonly exemptionCents: string;
+  readonly adjustedTotalIncomeCents: string;
+  readonly adjustedTaxExemptInterestCents: string;
+  readonly scheduleDNetGainCents: string;
+  readonly scheduleALine4Cents: string;
+  readonly capitalGainsOnScheduleACents: string;
+  readonly capitalLossAdjustmentCents: string;
+  readonly capitalGainAdjustmentCents: string;
+  readonly dniCents: string;
 }
 
 /** Validation options for TaxSummaryJson ingestion. */
@@ -281,6 +315,7 @@ export interface TaxExportResult {
   readonly content: string | Uint8Array;
   readonly recordCount: number;
   readonly unmappedCategories: readonly string[];
+  readonly skippedUnmappedCount?: number;
   readonly tieOut: ExportTieOut;
   readonly sealVerified: boolean;
 }

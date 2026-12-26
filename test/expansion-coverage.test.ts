@@ -199,10 +199,18 @@ describe("expansion coverage for K-1, diagnostics, and CLI branches", () => {
     const report = collectRoundTripDiagnostics(doc, {
       format: "txf",
       taxYear: 2026,
-      entityType: "1040-sch-c",
+      entityType: "1065",
       verifySeal: true,
     });
     expect(() => assertDiagnosticsTieOut(report)).not.toThrow();
+    const schCTxf = collectRoundTripDiagnostics(doc, {
+      format: "txf",
+      taxYear: 2026,
+      entityType: "1040-sch-c",
+      verifySeal: true,
+    });
+    expect(schCTxf.passed).toBe(false);
+    expect(schCTxf.skippedUnmappedCount).toBeGreaterThan(0);
 
     const broken = sealTaxSummary({ ...doc, totals: { ...doc.totals, totalAssetsCents: "1" } });
     const bad = collectRoundTripDiagnostics(broken, {

@@ -24,6 +24,8 @@ const FORM_1041_TABLE: readonly TaxLineMapping[] = buildTaxonomyTable([
   ["income_statement.expenses", "X", "1041", "Line 15a", "Other deductions not subject to the 2% floor", "0", "1041-15A", "1041.15A", "F1.15A", "1041-15A", "TA-1041-15A", "PC-1041-15A"],
   ["expense.nol", "X", "1041", "Line 15b", "Net operating loss deduction", "0", "1041-15B", "1041.15B", "F1.15B", "1041-15B", "TA-1041-15B", "PC-1041-15B"],
   ["deduction.distribution", "X", "1041", "Line 18", "Income distribution deduction", "0", "1041-18", "1041.18", "F1.18", "1041-18", "TA-1041-18", "PC-1041-18"],
+  ["deduction.exemption", "X", "1041", "Line 20", "Exemption", "0", "1041-20", "1041.20", "F1.20", "1041-20", "TA-1041-20", "PC-1041-20"],
+  ["income.dni", "R", "1041", "Schedule B Line 8", "Distributable net income", "0", "1041-B8", "1041.B08", "F1.B8", "1041-B8", "TA-1041-B8", "PC-1041-B8"],
   ["balance_sheet.assets", "A", "1041", "Memo-Asset", "Fiduciary assets (memo)", "0", "BS-A", "BS.ASSET", "BS.A", "BS-A", "TA-BS-A", "PC-BS-A"],
   ["balance_sheet.liabilities", "L", "1041", "Memo-Liab", "Fiduciary liabilities (memo)", "0", "BS-L", "BS.LIAB", "BS.L", "BS-L", "TA-BS-L", "PC-BS-L"],
   ["balance_sheet.equity", "E", "1041", "Memo-Eq", "Fiduciary corpus / equity (memo)", "0", "BS-E", "BS.EQ", "BS.E", "BS-E", "TA-BS-E", "PC-BS-E"],
