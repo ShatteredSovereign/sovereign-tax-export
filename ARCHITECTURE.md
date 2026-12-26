@@ -38,10 +38,20 @@ src/
     xlsx.ts            # Pure-TS OOXML (.xlsx) UltraTax Trial Balance + Summary workbook emitter
     form8949.ts        # Form 8949 / Schedule D CSV emitter (combined, short-term, long-term)
     dispatch.ts        # Unified exportTaxSummary() dispatcher
+  changelog/
+    parse.ts           # Keep a Changelog parser (Features / Bug fixes / Tax-law updates)
+    delta.ts           # Multi-version delta aggregator (from exclusive, to inclusive)
+    format.ts          # What's New text/JSON formatter
+    semver.ts          # Semver normalize/compare helpers
   cli/
     args.ts            # Strict CLI argument parser with bookkeeping/PDF cross-hints
     flag-guard.ts      # Fail-closed unknown-flag allowlists and subcommand --help routing
-    check-update.ts    # Manual-only npm registry version check (zero background calls)
+    check-update.ts    # Manual-only npm registry version check used by `update` (zero background calls)
+    notes-args.ts      # Offline check-update / whats-new parsers
+    notes-commands.ts  # Offline changelog delta and dismissible What's New handlers
+    changelog-load.ts  # Local/packaged CHANGELOG.md loader
+    whats-new-state.ts # Dismissible first-launch What's New state
+    safe-path.ts       # Vault, NUL, encoded-traversal, and symlink path guard
     feedback.ts        # Interactive-only redacted GitHub issue URL helper (silent in CI/pipes)
     commands.ts        # export, validate, taxonomy, check-update, help handlers
     expansion-args.ts  # diagnose / k1-import / k1-export parsers with unknown-flag rejection

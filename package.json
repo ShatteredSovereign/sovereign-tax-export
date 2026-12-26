@@ -20,7 +20,8 @@
   "files": [
     "dist",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "CHANGELOG.md"
   ],
   "engines": {
     "node": ">=22.12.0"
@@ -46,7 +47,6 @@
     "csv",
     "deterministic",
     "grok build",
-    "cursor",
     "typescript",
     "zero-dependency",
     "cli",

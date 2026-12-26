@@ -3,16 +3,15 @@
  */
 import { assertExportFormat } from "../formats/dispatch.js";
 import { parseUpdateCommand } from "./update-command.js";
+import { parseCheckUpdateNotesCommand, parseWhatsNewCommand } from "./notes-args.js";
+import { parseCliEntityType, parseCliTaxYear } from "./option-values.js";
+import type { ParsedCommand } from "./parsed-command.js";
 import { detectBookkeepingFormatHint, detectPdfInputHint, fail } from "../errors.js";
-import { assertEntityType, assertTaxYear } from "../taxonomy/index.js";
 import type { EntityType, Form8949TermFilter, TaxExportFormat, TaxYear } from "../types.js";
 import {
   parseDiagnoseCommand,
   parseK1ExportCommand,
   parseK1ImportCommand,
-  type DiagnoseCommand,
-  type K1ExportCommand,
-  type K1ImportCommand,
 } from "./expansion-args.js";
 import {
   EXPORT_ALLOWED_FLAGS,
@@ -21,6 +20,7 @@ import {
   TAXONOMY_ALLOWED_FLAGS,
   VALIDATE_ALLOWED_FLAGS,
   assertKnownFlags,
+  assertPositionalBudget,
   getStr,
   hasBool,
   parseFlags,
@@ -28,64 +28,7 @@ import {
   type FlagBag,
 } from "./flag-guard.js";
 
-/** Parsed CLI command union. */
-export type ParsedCommand =
-  | { readonly kind: "help" }
-  | { readonly kind: "version" }
-  | { readonly kind: "check-update"; readonly json: boolean; readonly apply: boolean; readonly dryRun: boolean }
-  | { readonly kind: "update"; readonly json: boolean; readonly dryRun: boolean }
-  | { readonly kind: "feedback"; readonly mode: "bug" | "feature" | "general"; readonly note?: string }
-  | {
-      readonly kind: "taxonomy";
-      readonly taxYear: TaxYear;
-      readonly entityType: EntityType;
-      readonly json: boolean;
-    }
-  | {
-      readonly kind: "validate";
-      readonly inputPath: string;
-      readonly verifySeal: boolean;
-      readonly allowUnsealed: boolean;
-      readonly pennyTolerance: boolean;
-      readonly json: boolean;
-    }
-  | {
-      readonly kind: "preview";
-      readonly inputPath: string;
-      readonly format: TaxExportFormat;
-      readonly taxYear?: TaxYear;
-      readonly entityType?: EntityType;
-      readonly verifySeal: boolean;
-      readonly allowUnsealed: boolean;
-      readonly pennyTolerance: boolean;
-      readonly skipBalanceSheet: boolean;
-      readonly termFilter: Form8949TermFilter;
-      readonly exportDate?: string;
-      readonly rows: number;
-      readonly json: boolean;
-    }
-  | {
-      readonly kind: "export";
-      readonly inputPath: string;
-      readonly outputPath?: string;
-      readonly manifestPath?: string;
-      readonly storeDir?: string;
-      readonly attestBy?: string;
-      readonly attestRole?: string;
-      readonly format: TaxExportFormat;
-      readonly taxYear?: TaxYear;
-      readonly entityType?: EntityType;
-      readonly verifySeal: boolean;
-      readonly allowUnsealed: boolean;
-      readonly pennyTolerance: boolean;
-      readonly skipBalanceSheet: boolean;
-      readonly termFilter: Form8949TermFilter;
-      readonly exportDate?: string;
-      readonly json: boolean;
-    }
-  | DiagnoseCommand
-  | K1ImportCommand
-  | K1ExportCommand;
+export type { ParsedCommand } from "./parsed-command.js";
 
 const HELP_TOKENS: ReadonlySet<string> = new Set(["--help", "-h", "help"]);
 const HELP_COMMAND: ParsedCommand = { kind: "help" };
@@ -108,8 +51,10 @@ function parseRowsFlag(raw: string | undefined): number {
   return n;
 }
 
-function parseInputPath(bag: FlagBag): string {
-  const inputPath = getStr(bag.flags, "--input", "-i") ?? bag.positionals[0];
+function parseInputPath(bag: FlagBag, command: string): string {
+  const flagged = getStr(bag.flags, "--input", "-i");
+  assertPositionalBudget(bag.positionals, command, flagged === undefined ? 1 : 0);
+  const inputPath = flagged ?? bag.positionals[0];
   if (inputPath === undefined || inputPath.trim().length === 0) {
     fail("CLI_USAGE_ERROR", "Missing input TaxSummaryJson file path (pass --input <file> or positional path)");
   }
@@ -132,7 +77,7 @@ function parseFormatFlag(flags: Map<string, string | boolean>): TaxExportFormat 
   return assertExportFormat(raw);
 }
 
-function parseCommonExportFlags(bag: FlagBag): {
+function parseCommonExportFlags(bag: FlagBag, command: string): {
   inputPath: string;
   format: TaxExportFormat;
   taxYear?: TaxYear;
@@ -149,10 +94,10 @@ function parseCommonExportFlags(bag: FlagBag): {
   const rawEntity = getStr(bag.flags, "--entity-type");
   const exportDate = getStr(bag.flags, "--export-date");
   return {
-    inputPath: parseInputPath(bag),
+    inputPath: parseInputPath(bag, command),
     format: parseFormatFlag(bag.flags),
-    ...(rawYear !== undefined ? { taxYear: assertTaxYear(Number(rawYear)) } : {}),
-    ...(rawEntity !== undefined ? { entityType: assertEntityType(rawEntity) } : {}),
+    ...(rawYear !== undefined ? { taxYear: parseCliTaxYear(rawYear) } : {}),
+    ...(rawEntity !== undefined ? { entityType: parseCliEntityType(rawEntity) } : {}),
     ...(exportDate !== undefined ? { exportDate } : {}),
     verifySeal: hasBool(bag.flags, "--verify-seal"),
     allowUnsealed: hasBool(bag.flags, "--allow-unsealed"),
@@ -166,7 +111,7 @@ function parseCommonExportFlags(bag: FlagBag): {
 function parseExportCommand(tokens: readonly string[]): ParsedCommand {
   const bag = parseFlags(tokens);
   assertKnownFlags(bag.flags, EXPORT_ALLOWED_FLAGS, "export");
-  const common = parseCommonExportFlags(bag);
+  const common = parseCommonExportFlags(bag, "export");
   const outputPath = getStr(bag.flags, "--output", "-o");
   const manifestPath = getStr(bag.flags, "--manifest");
   const storeDir = getStr(bag.flags, "--store");
@@ -186,7 +131,7 @@ function parseExportCommand(tokens: readonly string[]): ParsedCommand {
 function parsePreviewCommand(tokens: readonly string[]): ParsedCommand {
   const bag = parseFlags(tokens);
   assertKnownFlags(bag.flags, PREVIEW_ALLOWED_FLAGS, "preview");
-  const common = parseCommonExportFlags(bag);
+  const common = parseCommonExportFlags(bag, "preview");
   return {
     kind: "preview",
     ...common,
@@ -199,7 +144,7 @@ function parseValidateCommand(tokens: readonly string[]): ParsedCommand {
   assertKnownFlags(bag.flags, VALIDATE_ALLOWED_FLAGS, "validate");
   return {
     kind: "validate",
-    inputPath: parseInputPath(bag),
+    inputPath: parseInputPath(bag, "validate"),
     verifySeal: hasBool(bag.flags, "--verify-seal"),
     allowUnsealed: hasBool(bag.flags, "--allow-unsealed"),
     pennyTolerance: hasBool(bag.flags, "--penny-tolerance"),
@@ -210,12 +155,13 @@ function parseValidateCommand(tokens: readonly string[]): ParsedCommand {
 function parseTaxonomyCommand(tokens: readonly string[]): ParsedCommand {
   const bag = parseFlags(tokens);
   assertKnownFlags(bag.flags, TAXONOMY_ALLOWED_FLAGS, "taxonomy");
+  assertPositionalBudget(bag.positionals, "taxonomy", 0);
   const rawYear = getStr(bag.flags, "--tax-year") ?? "2026";
   const rawEntity = getStr(bag.flags, "--entity-type") ?? "1040-sch-c";
   return {
     kind: "taxonomy",
-    taxYear: assertTaxYear(Number(rawYear)),
-    entityType: assertEntityType(rawEntity),
+    taxYear: parseCliTaxYear(rawYear),
+    entityType: parseCliEntityType(rawEntity),
     json: hasBool(bag.flags, "--json"),
   };
 }
@@ -223,6 +169,7 @@ function parseTaxonomyCommand(tokens: readonly string[]): ParsedCommand {
 function parseFeedbackCommand(tokens: readonly string[]): ParsedCommand {
   const bag = parseFlags(tokens);
   assertKnownFlags(bag.flags, FEEDBACK_ALLOWED_FLAGS, "feedback");
+  assertPositionalBudget(bag.positionals, "feedback", 0);
   const mode = hasBool(bag.flags, "--bug")
     ? "bug"
     : hasBool(bag.flags, "--feature")
@@ -240,7 +187,8 @@ const SUBCOMMAND_PARSERS: ReadonlyMap<string, (rest: readonly string[]) => Parse
   ["diagnose", (rest) => parseWithHelp<ParsedCommand>(rest, parseDiagnoseCommand, HELP_COMMAND)],
   ["k1-import", (rest) => parseWithHelp<ParsedCommand>(rest, parseK1ImportCommand, HELP_COMMAND)],
   ["k1-export", (rest) => parseWithHelp<ParsedCommand>(rest, parseK1ExportCommand, HELP_COMMAND)],
-  ["check-update", (rest) => parseWithHelp<ParsedCommand>(rest, (tokens) => parseUpdateCommand("check-update", tokens), HELP_COMMAND)],
+  ["check-update", (rest) => parseWithHelp<ParsedCommand>(rest, parseCheckUpdateNotesCommand, HELP_COMMAND)],
+  ["whats-new", (rest) => parseWithHelp<ParsedCommand>(rest, parseWhatsNewCommand, HELP_COMMAND)],
   ["update", (rest) => parseWithHelp<ParsedCommand>(rest, (tokens) => parseUpdateCommand("update", tokens), HELP_COMMAND)],
   ["feedback", (rest) => parseWithHelp(rest, parseFeedbackCommand, HELP_COMMAND)],
 ]);
@@ -254,7 +202,16 @@ function parseSubcommand(name: string, rest: readonly string[]): ParsedCommand {
 /** Parses CLI argv (without node/script prefix) into a structured command. */
 export function parseCliArgs(argv: readonly string[]): ParsedCommand {
   const first = argv[0];
-  if (first === undefined || HELP_TOKENS.has(first)) return { kind: "help" };
-  if (VERSION_TOKENS.has(first)) return { kind: "version" };
+  if (first === undefined) return { kind: "help" };
+  if (HELP_TOKENS.has(first)) return parseBareMeta(argv, HELP_COMMAND);
+  if (VERSION_TOKENS.has(first)) return parseBareMeta(argv, { kind: "version" });
   return parseSubcommand(first, argv.slice(1));
 }
+
+function parseBareMeta(argv: readonly string[], command: ParsedCommand): ParsedCommand {
+  if (argv.length > 1) {
+    fail("CLI_USAGE_ERROR", "Unexpected argument after " + String(argv[0]) + ": " + String(argv[1]));
+  }
+  return command;
+}
+

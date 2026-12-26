@@ -160,7 +160,7 @@ describe("round-trip diagnostics", () => {
     expect(help.stdout.join("")).toContain("diagnose");
 
     const unknown = makeIo({ "summary.json": sample });
-    expect(await runCli(["diagnose", "summary.json", "--format", "txf", "--bogus"], unknown.io)).toBe(1);
+    expect(await runCli(["diagnose", "summary.json", "--format", "txf", "--bogus"], unknown.io)).toBe(2);
     expect(unknown.stderr.join("")).toContain("Unknown option for diagnose: --bogus");
 
     const ok = makeIo({ "summary.json": sample, "k1.json": JSON.stringify(makePartnershipK1()) });

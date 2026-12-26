@@ -6,7 +6,6 @@ import {
   escapeCsvText,
   exportTaxSummary,
   formatCents,
-  PACKAGE_VERSION,
   parseCents,
   resolveTaxLine,
   runCheckUpdate,
@@ -263,29 +262,21 @@ describe("edge-case coverage for sanitize, canonical, validate, adapters, and CL
     expect(await runCli(["taxonomy"], taxText.io)).toBe(0);
     expect(taxText.stdout.join("")).toContain("IRS Taxonomy 2026");
 
-    // check-update text modes (up-to-date, update-available, error, bad payload)
-    const cuUp = makeIo({}, async () => ({ ok: true, status: 200, json: async () => ({ version: PACKAGE_VERSION }) }));
-    expect(await runCli(["check-update"], cuUp.io)).toBe(0);
-    expect(cuUp.stdout.join("")).toContain("Up to date");
-
-    const cuAvail = makeIo({}, async () => ({ ok: true, status: 200, json: async () => ({ version: "9.9.9" }) }));
-    expect(await runCli(["check-update"], cuAvail.io)).toBe(0);
-    expect(cuAvail.stdout.join("")).toContain("Update available");
-
-    const cuErr = makeIo({}, async () => ({ ok: false, status: 500, json: async () => ({}) }));
-    expect(await runCli(["check-update"], cuErr.io)).toBe(1);
-    expect(cuErr.stderr.join("")).toContain("Update check failed");
+    // offline check-update text mode from local CHANGELOG.md
+    const cuNotes = makeIo({});
+    expect(await runCli(["check-update", "--from", "0.1.0", "--to", "0.2.0"], cuNotes.io)).toBe(0);
+    expect(cuNotes.stdout.join("")).toContain("What's New");
 
     const badPayload = await runCheckUpdate(async () => ({ ok: true, status: 200, json: async () => null }));
     expect(badPayload.error).toContain("valid version");
 
     // CLI usage errors & missing file (non-TaxExportError)
     const badCmd = makeIo({});
-    expect(await runCli(["bogus"], badCmd.io)).toBe(1);
-    expect(await runCli(["export"], badCmd.io)).toBe(1);
-    expect(await runCli(["export", "s.json"], badCmd.io)).toBe(1);
-    expect(await runCli(["export", "s.json", "--format"], badCmd.io)).toBe(1);
-    expect(await runCli(["export", "s.json", "-f", "form8949-csv", "--term", "bad"], badCmd.io)).toBe(1);
+    expect(await runCli(["bogus"], badCmd.io)).toBe(2);
+    expect(await runCli(["export"], badCmd.io)).toBe(2);
+    expect(await runCli(["export", "s.json"], badCmd.io)).toBe(2);
+    expect(await runCli(["export", "s.json", "--format"], badCmd.io)).toBe(2);
+    expect(await runCli(["export", "s.json", "-f", "form8949-csv", "--term", "bad"], badCmd.io)).toBe(2);
     expect(await runCli(["validate", "missing.json"], badCmd.io)).toBe(1);
     expect(badCmd.stderr.join("")).toContain("missing missing.json");
   });

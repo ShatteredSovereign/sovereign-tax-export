@@ -171,6 +171,14 @@ export {
   type K1TxfEntry,
   type ScheduleK1Package,
 } from "./k1/index.js";
+export {
+  computeChangelogDelta,
+  changelogDeltaHasNotes,
+  type ChangelogDelta,
+} from "./changelog/delta.js";
+export { parseChangelogMarkdown, type ChangelogRelease, type ChangelogGroup } from "./changelog/parse.js";
+export { formatChangelogDelta, formatChangelogDeltaJson } from "./changelog/format.js";
+export { compareSemver, normalizeVersion } from "./changelog/semver.js";
 export { SOVEREIGN_CROWN_SVG, formatPreviewJson, formatPreviewText } from "./cli/preview.js";
 export {
   buildFeedbackUrl,

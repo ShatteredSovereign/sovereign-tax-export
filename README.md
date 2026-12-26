@@ -66,8 +66,11 @@ sovereign-tax-export k1-export k1.json --input-format json --format csv -o k1.cs
 # Round-trip diagnostics: unmapped accounts, Schedule L / K-1 tie-out, truncation
 sovereign-tax-export diagnose summary.json --format drake-csv --k1 k1.json --json
 
-# Manual-only update check and opt-in global upgrade (zero background network calls)
-sovereign-tax-export check-update
+# Offline changelog delta and dismissible What's New (zero background network calls)
+sovereign-tax-export check-update --from 0.1.0 --to 0.2.0
+sovereign-tax-export whats-new
+sovereign-tax-export whats-new --dismiss
+# Opt-in global upgrade (npm is queried only when you run update)
 sovereign-tax-export update --dry-run
 ```
 

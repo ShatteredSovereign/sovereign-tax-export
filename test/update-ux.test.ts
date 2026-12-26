@@ -80,7 +80,7 @@ describe("offline build-age hint (update-notice)", () => {
 
     expect(buildAgeHintLine({ ...base, now: new Date("2027-03-24T23:59:59Z") })).toBeNull();
     expect(buildAgeHintLine(base)).toBe(
-      'Note: sovereign-tax-export 0.2.0 is over 90 days old. Run "sovereign-tax-export check-update" to check npm.',
+      'Note: sovereign-tax-export 0.2.0 is over 90 days old. Run "sovereign-tax-export check-update" to review local release notes.',
     );
     expect(buildAgeHintLine({ ...base, isStderrTty: false })).toBeNull();
     expect(buildAgeHintLine({ ...base, env: { CI: "true" } })).toBeNull();
@@ -271,12 +271,12 @@ describe("CLI update and check-update --apply commands", () => {
 
   it("rejects unknown options and --dry-run without --apply", async () => {
     const bad = makeIo();
-    expect(await runCli(["update", "--bogus"], bad.io)).toBe(1);
+    expect(await runCli(["update", "--bogus"], bad.io)).toBe(2);
     expect(bad.err.join("")).toContain("Unknown option for update: --bogus");
 
     const badDry = makeIo();
-    expect(await runCli(["check-update", "--dry-run"], badDry.io)).toBe(1);
-    expect(badDry.err.join("")).toContain("--dry-run requires --apply");
+    expect(await runCli(["check-update", "--dry-run"], badDry.io)).toBe(2);
+    expect(badDry.err.join("")).toContain("Unknown option for check-update: --dry-run");
   });
 
   it("handles update --dry-run, update --json, global apply, runner failure, and local refusal", async () => {
@@ -293,7 +293,7 @@ describe("CLI update and check-update --apply commands", () => {
       scriptPath: "/usr/local/lib/node_modules/sovereign-tax-export/dist/bin.js",
       env: {},
     });
-    expect(await runCli(["check-update", "--apply", "--dry-run", "--json"], dryJson.io)).toBe(0);
+    expect(await runCli(["update", "--dry-run", "--json"], dryJson.io)).toBe(0);
     const parsed = JSON.parse(dryJson.out.join("")) as { update?: { dryRun: boolean; applied: boolean; installMode: string } };
     expect(parsed.update?.installMode).toBe("global-npm");
     expect(parsed.update?.dryRun).toBe(true);

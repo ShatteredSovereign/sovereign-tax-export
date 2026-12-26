@@ -23,6 +23,7 @@ export interface CliIo {
   readonly fetchImpl?: FetchLike;
   readonly scriptPath?: string;
   readonly env?: Readonly<Record<string, string | undefined>>;
+  readonly homedir?: string;
   readonly commandRunner?: CommandRunner;
 }
 
@@ -44,7 +45,8 @@ export function formatHelpText(isInteractive: boolean): string {
     "  sovereign-tax-export diagnose <input.json> --format <fmt> [--k1 <k1.json>] [--json]",
     "  sovereign-tax-export k1-import <k1.json|k1.csv> --format json|csv [--json]",
     "  sovereign-tax-export k1-export <k1.json|k1.csv> --input-format json|csv --format json|csv [-o out]",
-    "  sovereign-tax-export check-update [--apply] [--dry-run] [--json]",
+    "  sovereign-tax-export check-update [--from <ver>] [--to <ver>] [--changelog <path>] [--json]",
+    "  sovereign-tax-export whats-new [--dismiss] [--state <path>] [--changelog <path>] [--json]",
     "  sovereign-tax-export update [--dry-run] [--json]",
     "  sovereign-tax-export feedback [--bug|--feature] [--note <text>]",
     "",

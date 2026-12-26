@@ -238,18 +238,18 @@ describe("expansion coverage for K-1, diagnostics, and CLI branches", () => {
 
     const sample = JSON.stringify(doc);
     const missing = makeIo({});
-    expect(await runCli(["k1-import"], missing.io)).toBe(1);
+    expect(await runCli(["k1-import"], missing.io)).toBe(2);
     expect(missing.stderr.join("")).toContain("Missing input file path");
 
     const inferFail = makeIo({ "k1.txt": "{}" });
-    expect(await runCli(["k1-import", "k1.txt"], inferFail.io)).toBe(1);
+    expect(await runCli(["k1-import", "k1.txt"], inferFail.io)).toBe(2);
     expect(inferFail.stderr.join("")).toContain("Cannot infer K-1 format");
 
     const badFmt = makeIo({ "k1.json": JSON.stringify(makePartnershipK1()) });
-    expect(await runCli(["k1-export", "k1.json", "--format", "xml"], badFmt.io)).toBe(1);
+    expect(await runCli(["k1-export", "k1.json", "--format", "xml"], badFmt.io)).toBe(2);
 
     const noFmt = makeIo({ "summary.json": sample });
-    expect(await runCli(["diagnose", "summary.json"], noFmt.io)).toBe(1);
+    expect(await runCli(["diagnose", "summary.json"], noFmt.io)).toBe(2);
 
     const text = makeIo({ "summary.json": sample });
     expect(await runCli(["diagnose", "summary.json", "--format", "ultratax-csv", "--tax-year", "2026", "--entity-type", "1040-sch-f"], text.io)).toBe(0);
