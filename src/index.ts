@@ -126,7 +126,7 @@ export {
   type TaxYearMetadata,
 } from "./taxonomy/index.js";
 export { assertExportFormat, exportTaxSummary } from "./formats/dispatch.js";
-export { renderTxf, type TxfAdapterOutput, type TxfUnmappedLine } from "./formats/txf.js";
+export { renderTxf, type TxfAdapterOutput, type TxfMemoLine, type TxfUnmappedLine } from "./formats/txf.js";
 export { renderTaxSuiteCsv, type CsvSuiteFormat, type CsvSuiteOutput } from "./formats/csv-suites.js";
 export { renderUltraTaxXlsx, type XlsxAdapterOutput } from "./formats/xlsx.js";
 export { renderForm8949Csv, type Form8949Output } from "./formats/form8949.js";

@@ -76,6 +76,7 @@ function unmappedFallback(category: string, accountClass: AccountClass, entityTy
     taxActCode: "UNMAPPED",
     proConnectCode: "UNMAPPED",
     mapped: false,
+    memoOnly: false,
   };
 }
 

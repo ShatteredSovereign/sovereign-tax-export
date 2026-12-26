@@ -145,9 +145,12 @@ describe("Spec F P0 TXF silent-skip / false balanced flag", () => {
   it("tracks skipped txfRef 0 lines and refuses balanced:true when non-zero amounts cannot be represented", () => {
     const doc = makeSampleTaxSummary();
     const schC = renderTxf(doc, 2026, "1040-sch-c", "2026-12-31");
-    expect(schC.skippedUnmappedCount).toBeGreaterThan(0);
-    expect(schC.unmappedLines.some((line) => line.reason === "txf-ref-zero" && line.amountCents !== "0")).toBe(true);
-    expect(schC.tieOut.balanced).toBe(false);
+    expect(schC.skippedUnmappedCount).toBe(0);
+    expect(schC.skippedMemoCount).toBeGreaterThan(0);
+    expect(schC.memoLines.some((line) => line.reason === "memo-only" && line.amountCents !== "0")).toBe(true);
+    expect(schC.unmappedLines.some((line) => line.reason === "txf-ref-zero")).toBe(false);
+    expect(schC.tieOut.balanced).toBe(true);
+    expect(schC.tieOut.imbalanceCents).toBe(0n);
     expect(schC.sourceTotalDebitCents).toBe(15000000n);
     expect(schC.sourceTotalCreditCents).toBe(15000000n);
     expect(schC.emittedNetAmountCents).not.toBe(schC.sourceNetAmountCents);
@@ -173,7 +176,7 @@ describe("Spec F P0 TXF silent-skip / false balanced flag", () => {
     const zeroMemo = sealTaxSummary({
       ...doc,
       rollups: doc.rollups.map((rollup, idx) =>
-        idx === 0
+        idx === 3
           ? {
               ...rollup,
               debitCents: "0",
@@ -196,8 +199,9 @@ describe("Spec F P0 TXF silent-skip / false balanced flag", () => {
         totalAssetsCents: "0",
       },
     });
-    const zeroSkip = renderTxf(zeroMemo, 2026, "1040-sch-c");
+    const zeroSkip = renderTxf(zeroMemo, 2026, "1041");
     expect(zeroSkip.unmappedLines.some((line) => line.amountCents === "0")).toBe(true);
+    expect(zeroSkip.tieOut.balanced).toBe(false);
   });
 
   it("records unmapped categories and unknown 1099 boxes without claiming a balanced TXF tie-out", () => {

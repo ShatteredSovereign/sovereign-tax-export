@@ -5,6 +5,7 @@ This catalog documents the 2025/2026 taxonomies added for Form 1041, Form 990, S
 ## TXF v042 coverage notes
 
 - Schedule E and Schedule F use official TXF v042 reference numbers.
+- Schedule C, Schedule E, and Schedule F balance-sheet rows are intentional `Memo-*` lines with `txfRef` `0` and `memoOnly: true`. TXF tracks them in `memoLines` / `skippedMemoCount` and does not flip `balanced` when the trial balance ties out.
 - TXF v042 assigns **no** Form 1041 or Form 990 reference numbers. Those rows use `txfRef` `0`. Non-zero amounts on those lines are tracked as unmapped TXF lines and force `balanced: false`.
 - TXF v042 assigns **no** Schedule E or Schedule F depreciation reference. Those rows use `txfRef` `0` and are never silently dropped behind a balanced TXF tie-out.
 - Form 1065 Schedule K-1 box TXF refs use the official TXF v042 K-1 worksheet numbers where assigned.
