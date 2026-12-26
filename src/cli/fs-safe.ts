@@ -14,7 +14,7 @@ import {
   rmSync,
   writeSync,
 } from "node:fs";
-import { fail } from "../errors.js";
+import { fail, TaxExportError } from "../errors.js";
 
 /** Default maximum size for an input TaxSummaryJson file (16 MiB). */
 export const DEFAULT_MAX_INPUT_BYTES = 16 * 1024 * 1024;
@@ -22,26 +22,28 @@ export const DEFAULT_MAX_INPUT_BYTES = 16 * 1024 * 1024;
 const NOFOLLOW_FLAG = (constants as { O_NOFOLLOW?: number }).O_NOFOLLOW ?? 0;
 const READ_FLAGS = constants.O_RDONLY | NOFOLLOW_FLAG;
 
+function errnoCode(err: unknown): string | undefined {
+  return (err as NodeJS.ErrnoException).code;
+}
+
+function rethrowFsError(err: unknown, action: string, filePath: string): never {
+  if (err instanceof TaxExportError) throw err;
+  const code = errnoCode(err);
+  fail("INVALID_INPUT", action + " " + filePath + (code !== undefined ? " (" + code + ")" : ""));
+}
+
 function rejectExistingSymlink(filePath: string): void {
   try {
     if (lstatSync(filePath).isSymbolicLink()) {
       fail("INVALID_INPUT", "Refusing to follow symbolic link: " + filePath);
     }
   } catch (err: unknown) {
-    if ((err as NodeJS.ErrnoException).code === "ENOENT") return;
-    throw err;
+    if (errnoCode(err) === "ENOENT") return;
+    rethrowFsError(err, "Cannot inspect path", filePath);
   }
 }
 
-/** Reads a UTF-8 input file safely without following symlinks and with a finite size cap. */
-export function readInputFileSafe(
-  filePath: string,
-  maxBytes: number = DEFAULT_MAX_INPUT_BYTES,
-): string {
-  if (!Number.isFinite(maxBytes) || maxBytes < 1) {
-    fail("INVALID_INPUT", "maxBytes must be a finite positive number");
-  }
-  rejectExistingSymlink(filePath);
+function readOpenedUtf8(filePath: string, maxBytes: number): string {
   const fd = openSync(filePath, READ_FLAGS);
   try {
     const stat = fstatSync(fd);
@@ -54,6 +56,22 @@ export function readInputFileSafe(
     return buf.subarray(0, bytesRead).toString("utf8");
   } finally {
     closeSync(fd);
+  }
+}
+
+/** Reads a UTF-8 input file safely without following symlinks and with a finite size cap. */
+export function readInputFileSafe(
+  filePath: string,
+  maxBytes: number = DEFAULT_MAX_INPUT_BYTES,
+): string {
+  if (!Number.isFinite(maxBytes) || maxBytes < 1) {
+    fail("INVALID_INPUT", "maxBytes must be a finite positive number");
+  }
+  rejectExistingSymlink(filePath);
+  try {
+    return readOpenedUtf8(filePath, maxBytes);
+  } catch (err: unknown) {
+    rethrowFsError(err, "Cannot read input file", filePath);
   }
 }
 
@@ -73,6 +91,6 @@ export function writeOutputFileAtomic(filePath: string, data: string | Uint8Arra
     renameSync(tmpPath, filePath);
   } catch (err: unknown) {
     rmSync(tmpPath, { force: true });
-    throw err;
+    rethrowFsError(err, "Cannot write output file", filePath);
   }
 }

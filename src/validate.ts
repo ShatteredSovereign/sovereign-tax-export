@@ -4,7 +4,7 @@
  */
 import { verifyUnknownSeal } from "./canonical.js";
 import { fail } from "./errors.js";
-import { absBigInt, assertSafeObjectKeys, isValidCalendarDate, parseCents } from "./sanitize.js";
+import { absBigInt, assertSafeObjectKeys, formatCents, isValidCalendarDate, parseCents } from "./sanitize.js";
 import {
   MAX_PENNY_TOLERANCE_CENTS,
   TAX_SUMMARY_SCHEMA_VERSION,
@@ -180,6 +180,7 @@ function checkTotalsAndBalance(
   if (revenue - expense !== netIncome) {
     fail("TIE_OUT_MISMATCH", "totals.netIncomeCents does not equal totalRevenueCents - totalExpenseCents");
   }
+  assertNetIncomeDisplay(totalsObj, netIncome);
   const imbalance = absBigInt(totalDebit - totalCredit);
   if (imbalance > maxImbalance) {
     fail(
@@ -188,6 +189,17 @@ function checkTotalsAndBalance(
     );
   }
   return { totalDebit, totalCredit, netIncome, imbalance };
+}
+
+function assertNetIncomeDisplay(totalsObj: Record<string, unknown>, netIncome: bigint): void {
+  const display = totalsObj["netIncome"];
+  const expected = formatCents(netIncome);
+  if (typeof display !== "string" || display !== expected) {
+    fail(
+      "TIE_OUT_MISMATCH",
+      'Field "totals.netIncome" must equal the cents-derived amount "' + expected + '"',
+    );
+  }
 }
 
 function resolveTolerance(maxImbalanceCents?: bigint): bigint {

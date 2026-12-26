@@ -76,6 +76,7 @@ describe("US tax-prep adapters", () => {
     expect(files.get("xl/worksheets/sheet1.xml")).toContain("1065-1A");
     expect(files.get("xl/worksheets/sheet1.xml")).toContain("150000.00");
     expect(files.get("xl/worksheets/sheet2.xml")).toContain("Acme Advisory LLC");
+    expect(files.get("xl/worksheets/sheet2.xml")).toContain("60000.00");
   });
 
   it("emits Form 8949 CSV with combined, short-term, and long-term filters and wash-sale tie-out", () => {

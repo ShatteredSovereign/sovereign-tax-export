@@ -407,6 +407,12 @@ describe("Pre-Export Verification & Attestation Gate", () => {
     const manifest = buildExportManifest(unsealed, res, verification);
     expect(manifest.sourceSealSha256).toMatch(/^[0-9a-f]{64}$/);
     expect(verifyExportManifest(manifest, res.content)).toBe(true);
+
+    const first = exportTaxSummaryWithGate(sealed, { format: "drake-csv" });
+    const second = exportTaxSummaryWithGate(sealed, { format: "drake-csv" });
+    expect(first.manifest.attestation.attestedAt).toBe("2026-12-31T00:00:00.000Z");
+    expect(first.manifest.manifestSha256).toBe(second.manifest.manifestSha256);
+    expect(first.result.content).toEqual(second.result.content);
   });
 });
 

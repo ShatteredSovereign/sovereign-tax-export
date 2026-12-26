@@ -1,6 +1,6 @@
 # Architecture
 
-`sovereign-tax-export` is a zero-runtime-dependency TypeScript library and CLI with a flat, strict layered module layout:
+`sovereign-tax-export` is a zero-runtime-dependency TypeScript library and CLI with a flat, strict layered module layout (37 modules):
 
 ```
 src/
@@ -25,6 +25,7 @@ src/
     dispatch.ts        # Unified exportTaxSummary() dispatcher
   cli/
     args.ts            # Strict CLI argument parser with bookkeeping/PDF cross-hints
+    flag-guard.ts      # Fail-closed unknown-flag allowlists and subcommand --help routing
     check-update.ts    # Manual-only npm registry version check (zero background calls)
     feedback.ts        # Interactive-only redacted GitHub issue URL helper (silent in CI/pipes)
     commands.ts        # export, validate, taxonomy, check-update, help handlers
