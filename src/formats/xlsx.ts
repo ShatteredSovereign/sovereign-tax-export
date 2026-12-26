@@ -191,7 +191,7 @@ function buildSummarySheet(
     ["Total Debits", formatCents(tieOut.totalDebitCents)],
     ["Total Credits", formatCents(tieOut.totalCreditCents)],
     ["Imbalance", formatCents(tieOut.imbalanceCents)],
-    ["Net Income", doc.totals.netIncome],
+    ["Net Income", formatCents(parseCents(doc.totals.netIncomeCents, "totals.netIncomeCents"))],
   ];
   const rowsXml = pairs.map((pair, idx) => {
     const r = idx + 1;

@@ -6,6 +6,19 @@ import { parseUpdateCommand } from "./update-command.js";
 import { detectBookkeepingFormatHint, detectPdfInputHint, fail } from "../errors.js";
 import { assertEntityType, assertTaxYear } from "../taxonomy/index.js";
 import type { EntityType, Form8949TermFilter, TaxExportFormat, TaxYear } from "../types.js";
+import {
+  EXPORT_ALLOWED_FLAGS,
+  FEEDBACK_ALLOWED_FLAGS,
+  PREVIEW_ALLOWED_FLAGS,
+  TAXONOMY_ALLOWED_FLAGS,
+  VALIDATE_ALLOWED_FLAGS,
+  assertKnownFlags,
+  getStr,
+  hasBool,
+  parseFlags,
+  parseWithHelp,
+  type FlagBag,
+} from "./flag-guard.js";
 
 /** Parsed CLI command union. */
 export type ParsedCommand =
@@ -63,61 +76,11 @@ export type ParsedCommand =
       readonly json: boolean;
     };
 
-interface FlagBag {
-  readonly flags: Map<string, string | boolean>;
-  readonly positionals: string[];
-}
-
-const VALUE_FLAGS: ReadonlySet<string> = new Set([
-  "--format", "-f", "--input", "-i", "--output", "-o",
-  "--manifest", "--store", "--attest", "--attest-role", "--rows",
-  "--tax-year", "--entity-type", "--term", "--export-date", "--note",
-]);
-
 const HELP_TOKENS: ReadonlySet<string> = new Set(["--help", "-h", "help"]);
+const HELP_COMMAND: ParsedCommand = { kind: "help" };
 const VERSION_TOKENS: ReadonlySet<string> = new Set(["--version", "-v", "version"]);
 const DEFAULT_PREVIEW_ROWS = 10;
 const MAX_PREVIEW_ROWS = 500;
-
-function consumeToken(
-  tokens: readonly string[],
-  idx: number,
-  bag: FlagBag,
-): number {
-  const token = tokens[idx] ?? "";
-  if (VALUE_FLAGS.has(token)) {
-    const next = tokens[idx + 1];
-    if (next === undefined || next.startsWith("-")) {
-      fail("CLI_USAGE_ERROR", "Flag " + token + " requires a value");
-    }
-    bag.flags.set(token, next);
-    return idx + 2;
-  }
-  if (token.startsWith("-")) {
-    bag.flags.set(token, true);
-  } else {
-    bag.positionals.push(token);
-  }
-  return idx + 1;
-}
-
-function parseFlags(tokens: readonly string[]): FlagBag {
-  const bag: FlagBag = { flags: new Map<string, string | boolean>(), positionals: [] };
-  let idx = 0;
-  while (idx < tokens.length) {
-    idx = consumeToken(tokens, idx, bag);
-  }
-  return bag;
-}
-
-function getStr(flags: Map<string, string | boolean>, long: string, short?: string): string | undefined {
-  const v = flags.get(long) ?? (short !== undefined ? flags.get(short) : undefined);
-  return typeof v === "string" ? v : undefined;
-}
-
-function hasBool(flags: Map<string, string | boolean>, name: string): boolean {
-  return flags.get(name) === true;
-}
 
 function assertTermFilter(raw: string | undefined): Form8949TermFilter {
   if (raw === undefined || raw === "all") return "all";
@@ -191,6 +154,7 @@ function parseCommonExportFlags(bag: FlagBag): {
 
 function parseExportCommand(tokens: readonly string[]): ParsedCommand {
   const bag = parseFlags(tokens);
+  assertKnownFlags(bag.flags, EXPORT_ALLOWED_FLAGS, "export");
   const common = parseCommonExportFlags(bag);
   const outputPath = getStr(bag.flags, "--output", "-o");
   const manifestPath = getStr(bag.flags, "--manifest");
@@ -210,6 +174,7 @@ function parseExportCommand(tokens: readonly string[]): ParsedCommand {
 
 function parsePreviewCommand(tokens: readonly string[]): ParsedCommand {
   const bag = parseFlags(tokens);
+  assertKnownFlags(bag.flags, PREVIEW_ALLOWED_FLAGS, "preview");
   const common = parseCommonExportFlags(bag);
   return {
     kind: "preview",
@@ -220,6 +185,7 @@ function parsePreviewCommand(tokens: readonly string[]): ParsedCommand {
 
 function parseValidateCommand(tokens: readonly string[]): ParsedCommand {
   const bag = parseFlags(tokens);
+  assertKnownFlags(bag.flags, VALIDATE_ALLOWED_FLAGS, "validate");
   return {
     kind: "validate",
     inputPath: parseInputPath(bag),
@@ -232,6 +198,7 @@ function parseValidateCommand(tokens: readonly string[]): ParsedCommand {
 
 function parseTaxonomyCommand(tokens: readonly string[]): ParsedCommand {
   const bag = parseFlags(tokens);
+  assertKnownFlags(bag.flags, TAXONOMY_ALLOWED_FLAGS, "taxonomy");
   const rawYear = getStr(bag.flags, "--tax-year") ?? "2026";
   const rawEntity = getStr(bag.flags, "--entity-type") ?? "1040-sch-c";
   return {
@@ -244,6 +211,7 @@ function parseTaxonomyCommand(tokens: readonly string[]): ParsedCommand {
 
 function parseFeedbackCommand(tokens: readonly string[]): ParsedCommand {
   const bag = parseFlags(tokens);
+  assertKnownFlags(bag.flags, FEEDBACK_ALLOWED_FLAGS, "feedback");
   const mode = hasBool(bag.flags, "--bug")
     ? "bug"
     : hasBool(bag.flags, "--feature")
@@ -254,13 +222,13 @@ function parseFeedbackCommand(tokens: readonly string[]): ParsedCommand {
 }
 
 const SUBCOMMAND_PARSERS: ReadonlyMap<string, (rest: readonly string[]) => ParsedCommand> = new Map([
-  ["export", parseExportCommand],
-  ["preview", parsePreviewCommand],
-  ["validate", parseValidateCommand],
-  ["taxonomy", parseTaxonomyCommand],
-  ["check-update", (rest) => parseUpdateCommand("check-update", rest)],
-  ["update", (rest) => parseUpdateCommand("update", rest)],
-  ["feedback", parseFeedbackCommand],
+  ["export", (rest) => parseWithHelp(rest, parseExportCommand, HELP_COMMAND)],
+  ["preview", (rest) => parseWithHelp(rest, parsePreviewCommand, HELP_COMMAND)],
+  ["validate", (rest) => parseWithHelp(rest, parseValidateCommand, HELP_COMMAND)],
+  ["taxonomy", (rest) => parseWithHelp(rest, parseTaxonomyCommand, HELP_COMMAND)],
+  ["check-update", (rest) => parseWithHelp<ParsedCommand>(rest, (tokens) => parseUpdateCommand("check-update", tokens), HELP_COMMAND)],
+  ["update", (rest) => parseWithHelp<ParsedCommand>(rest, (tokens) => parseUpdateCommand("update", tokens), HELP_COMMAND)],
+  ["feedback", (rest) => parseWithHelp(rest, parseFeedbackCommand, HELP_COMMAND)],
 ]);
 
 function parseSubcommand(name: string, rest: readonly string[]): ParsedCommand {

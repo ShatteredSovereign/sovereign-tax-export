@@ -53,6 +53,10 @@ export function formatHelpText(isInteractive: boolean): string {
     "Formats: " + SUPPORTED_EXPORT_FORMATS.join(", "),
     "Tax Years: " + SUPPORTED_TAX_YEARS.join(", "),
     "Entity Types: " + SUPPORTED_ENTITY_TYPES.join(", "),
+    "",
+    "Export options: --output/-o <file> --manifest <file> --store <dir> --attest <name>",
+    "  --attest-role <role> --tax-year 2025|2026 --entity-type <type> --term all|short-term|long-term",
+    "  --export-date YYYY-MM-DD --verify-seal --allow-unsealed --penny-tolerance --skip-balance-sheet --json",
   ];
   if (isInteractive) {
     lines.push("", "Star on GitHub: " + REPO_URL, "Feedback: " + REPO_URL + "/issues/new/choose");

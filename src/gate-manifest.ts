@@ -32,14 +32,19 @@ function nonEmptyOr(value: string | undefined, fallback: string): string {
   return trimmed.length > 0 ? trimmed : fallback;
 }
 
+function defaultAttestedAt(periodEndDate: string): string {
+  return periodEndDate + "T00:00:00.000Z";
+}
+
 function buildAttestation(
   passed: boolean,
+  periodEndDate: string,
   input?: ExportAttestationInput,
 ): ExportAttestation {
   return {
     attestedBy: nonEmptyOr(input?.attestedBy, "unassigned"),
     attestedRole: nonEmptyOr(input?.attestedRole, "preparer"),
-    attestedAt: input?.attestedAt ?? new Date().toISOString(),
+    attestedAt: input?.attestedAt ?? defaultAttestedAt(periodEndDate),
     zeroErrorVerified: passed,
     disclaimerAccepted: input?.disclaimerAccepted ?? true,
   };
@@ -99,7 +104,7 @@ export function buildExportManifest(
     },
     balanceSheet: serializeBalanceSheet(verification.balanceSheet),
     reconciliation: serializeReconciliation(verification.reconciliation),
-    attestation: buildAttestation(verification.passed, attestationInput),
+    attestation: buildAttestation(verification.passed, doc.period.endDate, attestationInput),
   };
   return { ...unsigned, manifestSha256: sha256Hex(canonicalize(unsigned)) };
 }

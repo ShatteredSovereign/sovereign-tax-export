@@ -136,4 +136,26 @@ describe("CLI commands", () => {
     expect(buildFeedbackUrl("feature", "Add 1041")).toContain("template=feature_request.yml");
     expect(buildFeedbackUrl("general")).toContain("/issues/new/choose");
   });
+
+  it("fails closed on unknown flags and prints help for subcommand --help (FM-001)", async () => {
+    const sample = JSON.stringify(makeSampleTaxSummary());
+    const unknown = makeMemoryIo({ "summary.json": sample });
+    expect(await runCli(["validate", "summary.json", "--verfy-seal"], unknown.io)).toBe(1);
+    expect(unknown.stderr.join("")).toContain('Unknown option for validate: --verfy-seal');
+    expect(unknown.stdout.join("")).toBe("");
+
+    const exportUnknown = makeMemoryIo({ "summary.json": sample });
+    expect(await runCli(["export", "summary.json", "--format", "txf", "--not-a-real-flag"], exportUnknown.io)).toBe(1);
+    expect(exportUnknown.stderr.join("")).toContain("Unknown option for export: --not-a-real-flag");
+
+    const helpMem = makeMemoryIo({}, false);
+    expect(await runCli(["export", "--help"], helpMem.io)).toBe(0);
+    expect(helpMem.stdout.join("")).toContain("Usage:");
+    expect(helpMem.stdout.join("")).toContain("--output/-o");
+    expect(helpMem.stdout.join("")).toContain("--verify-seal");
+
+    const validateHelp = makeMemoryIo({}, false);
+    expect(await runCli(["validate", "--help"], validateHelp.io)).toBe(0);
+    expect(validateHelp.stdout.join("")).toContain("validate");
+  });
 });

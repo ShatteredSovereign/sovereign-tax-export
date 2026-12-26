@@ -3,6 +3,7 @@
  * defaults, and routing to the requested US tax-prep adapter.
  */
 import { detectBookkeepingFormatHint, fail } from "../errors.js";
+import { isValidCalendarDate } from "../sanitize.js";
 import { assertEntityType, assertTaxYear } from "../taxonomy/index.js";
 import {
   SUPPORTED_EXPORT_FORMATS,
@@ -20,6 +21,7 @@ import { renderForm8949Csv } from "./form8949.js";
 import { renderTxf } from "./txf.js";
 import { renderUltraTaxXlsx } from "./xlsx.js";
 
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const CSV_MIME = "text/csv; charset=utf-8";
 const TXF_MIME = "text/plain; charset=utf-8";
 const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
@@ -61,6 +63,13 @@ export function assertExportFormat(raw: string): TaxExportFormat {
     'Unsupported tax export format "' + raw + '". Supported: ' + SUPPORTED_EXPORT_FORMATS.join(", "),
     detectBookkeepingFormatHint(raw),
   );
+}
+
+function assertExportDate(exportDate: string | undefined): void {
+  if (exportDate === undefined) return;
+  if (!ISO_DATE_RE.test(exportDate) || !isValidCalendarDate(exportDate)) {
+    fail("INVALID_INPUT", 'exportDate must be a valid YYYY-MM-DD calendar date, got "' + exportDate + '"');
+  }
 }
 
 function inferEntityType(doc: TaxSummaryJson, override?: EntityType): EntityType {
@@ -113,6 +122,7 @@ export function exportTaxSummary(
 ): TaxExportResult {
   const format = assertExportFormat(options.format);
   const validation = validateTaxSummary(doc, options);
+  assertExportDate(options.exportDate);
   const taxYear = assertTaxYear(options.taxYear ?? doc.taxYear);
   const entityType = inferEntityType(doc, options.entityType);
   const payload = runAdapter(format, doc, { taxYear, entityType, options });

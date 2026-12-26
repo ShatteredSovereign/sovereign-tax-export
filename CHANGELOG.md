@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+- Fail closed on unknown CLI flags for export, preview, validate, taxonomy, and feedback (FM-001); `export --help` and other subcommand `--help` invocations print usage.
+- Make export-manifest `attestedAt` deterministic from `period.endDate` so double-run SHA-256 manifests stay byte-identical (FM-018).
+- Require `totals.netIncome` to equal the cents-derived amount and emit that value in UltraTax XLSX summaries (FM-023).
+- Reject impossible or malformed `--export-date` values before TXF emission.
+- Wrap CLI filesystem errors as `INVALID_INPUT` without leaking Node stack traces or temporary output paths.
+
 ## 0.2.0 - 2026-12-24
 - Zero-telemetry offline build-age hint: bakes release date `2026-12-24` into the build and emits one stderr line suggesting `sovereign-tax-export check-update` on interactive TTYs once a build is >90 days old (silent in CI, pipes, `--json`, `--format=json`, `--quiet`, or with `NO_UPDATE_NOTIFIER`; zero network calls, watchers, or state files).
 - Explicit opt-in `update` and `check-update --apply` commands (with `--dry-run` and `--json`): detects global npm/pnpm/yarn/bun installs and upgrades via direct argument list (no shell), while leaving local `node_modules`, `npx` caches, and source checkouts untouched and printing the exact upgrade command.
