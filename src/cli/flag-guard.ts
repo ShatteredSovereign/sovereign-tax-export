@@ -15,6 +15,7 @@ const VALUE_FLAGS: ReadonlySet<string> = new Set([
   "--manifest", "--store", "--attest", "--attest-role", "--rows",
   "--tax-year", "--entity-type", "--term", "--export-date", "--note",
   "--k1", "--k1-format", "--input-format",
+  "--from", "--to", "--changelog", "--state",
 ]);
 
 const HELP_TOKENS: ReadonlySet<string> = new Set(["--help", "-h", "help"]);
@@ -100,6 +101,16 @@ export function hasBool(flags: Map<string, string | boolean>, name: string): boo
   return flags.get(name) === true;
 }
 
+/** Reject extra positional arguments so they cannot be silently ignored. */
+export function assertPositionalBudget(
+  positionals: readonly string[],
+  command: string,
+  max: number,
+): void {
+  if (positionals.length <= max) return;
+  fail("CLI_USAGE_ERROR", "Unexpected argument for " + command + ": " + String(positionals[max]));
+}
+
 /** Rejects any parsed flag that is not on the command allowlist. */
 export function assertKnownFlags(
   flags: ReadonlyMap<string, string | boolean>,
@@ -123,6 +134,10 @@ export function parseWithHelp<T>(
   parser: (tokens: readonly string[]) => T,
   helpCommand: T,
 ): T {
-  if (tokensRequestHelp(rest)) return helpCommand;
-  return parser(rest);
+  if (!tokensRequestHelp(rest)) return parser(rest);
+  const extras = rest.filter((token) => !HELP_TOKENS.has(token));
+  if (extras.length > 0) {
+    fail("CLI_USAGE_ERROR", "Unexpected argument after --help: " + String(extras[0]));
+  }
+  return helpCommand;
 }

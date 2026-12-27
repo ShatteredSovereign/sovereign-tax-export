@@ -147,7 +147,7 @@ describe("Schedule K-1 structured import/export and cross-footing", () => {
     expect(help.stdout.join("")).toContain("k1-export");
 
     const unknown = makeIo({ "k1.json": json });
-    expect(await runCli(["k1-import", "k1.json", "--format", "json", "--nope"], unknown.io)).toBe(1);
+    expect(await runCli(["k1-import", "k1.json", "--format", "json", "--nope"], unknown.io)).toBe(2);
     expect(unknown.stderr.join("")).toContain("Unknown option for k1-import: --nope");
 
     const imported = makeIo({ "k1.json": json });

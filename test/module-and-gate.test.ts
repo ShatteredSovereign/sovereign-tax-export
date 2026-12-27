@@ -434,7 +434,7 @@ describe("Standalone CLI preview and gated export workflow", () => {
     expect(parsed.previewLines[0]).toContain("Binary XLSX workbook");
 
     const badRows = makeCliIo({ "in.json": sample });
-    expect(await runCli(["preview", "in.json", "--format", "drake-csv", "--rows", "0"], badRows.io)).toBe(1);
+    expect(await runCli(["preview", "in.json", "--format", "drake-csv", "--rows", "0"], badRows.io)).toBe(2);
   });
 
   it("supports export --manifest, --attest, --attest-role, --store, and --skip-balance-sheet", async () => {

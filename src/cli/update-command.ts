@@ -1,5 +1,5 @@
 /**
- * CLI handlers for `check-update`, `check-update --apply`, and `update`.
+ * CLI handlers for the explicit opt-in `update` command.
  *
  * @packageDocumentation
  */
@@ -18,24 +18,17 @@ import {
 import { fail } from "../errors.js";
 
 const PACKAGE_NAME = "sovereign-tax-export";
-const UPDATE_ALLOWED_FLAGS: ReadonlySet<string> = new Set(["--json", "--apply", "--dry-run", "--quiet"]);
+const UPDATE_ALLOWED_FLAGS: ReadonlySet<string> = new Set(["--json", "--dry-run", "--quiet"]);
 
-/** Parsed update or check-update command. */
-export type ParsedUpdateCommand =
-  | { readonly kind: "check-update"; readonly json: boolean; readonly apply: boolean; readonly dryRun: boolean }
-  | { readonly kind: "update"; readonly json: boolean; readonly dryRun: boolean };
+/** Parsed update command. */
+export type ParsedUpdateCommand = { readonly kind: "update"; readonly json: boolean; readonly dryRun: boolean };
 
-/** Parse flags for `check-update` and `update`. */
-export function parseUpdateCommand(kind: "check-update" | "update", tokens: readonly string[]): ParsedUpdateCommand {
+/** Parse flags for `update`. */
+export function parseUpdateCommand(kind: "update", tokens: readonly string[]): ParsedUpdateCommand {
   const unknown = tokens.find((t) => !UPDATE_ALLOWED_FLAGS.has(t));
   if (unknown !== undefined) fail("CLI_USAGE_ERROR", `Unknown option for ${kind}: ${unknown}`);
   const flags = new Set(tokens);
-  const json = flags.has("--json");
-  const dryRun = flags.has("--dry-run");
-  if (kind === "update") return { kind: "update", json, dryRun };
-  const apply = flags.has("--apply");
-  if (dryRun && !apply) fail("CLI_USAGE_ERROR", "--dry-run requires --apply (or use the update command)");
-  return { kind: "check-update", json, apply, dryRun };
+  return { kind: "update", json: flags.has("--json"), dryRun: flags.has("--dry-run") };
 }
 
 /** Minimal I/O subset needed by update commands. */

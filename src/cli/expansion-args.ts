@@ -3,11 +3,12 @@
  */
 import { fail } from "../errors.js";
 import { assertExportFormat } from "../formats/dispatch.js";
-import { assertEntityType, assertTaxYear } from "../taxonomy/index.js";
+import { parseCliEntityType, parseCliTaxYear } from "./option-values.js";
 import type { EntityType, TaxExportFormat, TaxYear } from "../types.js";
 import type { K1IoFormat } from "../k1/types.js";
 import {
   assertKnownFlags,
+  assertPositionalBudget,
   getStr,
   hasBool,
   parseFlags,
@@ -59,8 +60,10 @@ export const K1_EXPORT_ALLOWED_FLAGS: ReadonlySet<string> = new Set([
   "--format", "-f", "--input", "-i", "--input-format", "--output", "-o", "--json", "--help", "-h",
 ]);
 
-function parseInputPath(bag: FlagBag): string {
-  const inputPath = getStr(bag.flags, "--input", "-i") ?? bag.positionals[0];
+function parseInputPath(bag: FlagBag, command: string): string {
+  const flagged = getStr(bag.flags, "--input", "-i");
+  assertPositionalBudget(bag.positionals, command, flagged === undefined ? 1 : 0);
+  const inputPath = flagged ?? bag.positionals[0];
   if (inputPath === undefined || inputPath.trim().length === 0) {
     fail("CLI_USAGE_ERROR", "Missing input file path (pass --input <file> or positional path)");
   }
@@ -92,13 +95,13 @@ export function parseDiagnoseCommand(tokens: readonly string[]): DiagnoseCommand
   const k1FormatRaw = getStr(bag.flags, "--k1-format");
   return {
     kind: "diagnose",
-    inputPath: parseInputPath(bag),
+    inputPath: parseInputPath(bag, "diagnose"),
     format: assertExportFormat(rawFormat),
     verifySeal: hasBool(bag.flags, "--verify-seal"),
     allowUnsealed: hasBool(bag.flags, "--allow-unsealed"),
     json: hasBool(bag.flags, "--json"),
-    ...(rawYear !== undefined ? { taxYear: assertTaxYear(Number(rawYear)) } : {}),
-    ...(rawEntity !== undefined ? { entityType: assertEntityType(rawEntity) } : {}),
+    ...(rawYear !== undefined ? { taxYear: parseCliTaxYear(rawYear) } : {}),
+    ...(rawEntity !== undefined ? { entityType: parseCliEntityType(rawEntity) } : {}),
     ...(k1Path !== undefined ? { k1Path } : {}),
     ...(k1Path !== undefined ? { k1Format: inferK1Format(k1Path, k1FormatRaw, "--k1-format") } : {}),
   };
@@ -108,7 +111,7 @@ export function parseDiagnoseCommand(tokens: readonly string[]): DiagnoseCommand
 export function parseK1ImportCommand(tokens: readonly string[]): K1ImportCommand {
   const bag = parseFlags(tokens);
   assertKnownFlags(bag.flags, K1_IMPORT_ALLOWED_FLAGS, "k1-import");
-  const inputPath = parseInputPath(bag);
+  const inputPath = parseInputPath(bag, "k1-import");
   return {
     kind: "k1-import",
     inputPath,
@@ -121,7 +124,7 @@ export function parseK1ImportCommand(tokens: readonly string[]): K1ImportCommand
 export function parseK1ExportCommand(tokens: readonly string[]): K1ExportCommand {
   const bag = parseFlags(tokens);
   assertKnownFlags(bag.flags, K1_EXPORT_ALLOWED_FLAGS, "k1-export");
-  const inputPath = parseInputPath(bag);
+  const inputPath = parseInputPath(bag, "k1-export");
   const outputPath = getStr(bag.flags, "--output", "-o");
   const rawOut = getStr(bag.flags, "--format", "-f");
   if (rawOut === undefined) fail("CLI_USAGE_ERROR", "Missing required flag --format json|csv");

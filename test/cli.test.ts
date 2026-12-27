@@ -91,10 +91,13 @@ describe("CLI commands", () => {
     expect(pdfMem.stderr.join("")).toContain("sovereign-pdf-to-xlsx");
   });
 
-  it("handles manual check-update (update available, up-to-date, HTTP error, network error)", async () => {
+  it("handles offline check-update from local CHANGELOG.md without network access", async () => {
     const mem = makeMemoryIo({});
-    expect(await runCli(["check-update", "--json"], mem.io)).toBe(0);
-    expect(JSON.parse(mem.stdout.join("")).updateAvailable).toBe(true);
+    expect(await runCli(["check-update", "--from", "0.1.0", "--to", "0.2.0", "--json"], mem.io)).toBe(0);
+    const delta = JSON.parse(mem.stdout.join("")) as { fromVersion: string; toVersion: string; features: string[] };
+    expect(delta.fromVersion).toBe("0.1.0");
+    expect(delta.toVersion).toBe("0.2.0");
+    expect(delta.features.length).toBeGreaterThan(0);
 
     const upToDate = await runCheckUpdate(async () => ({
       ok: true,
@@ -140,12 +143,12 @@ describe("CLI commands", () => {
   it("fails closed on unknown flags and prints help for subcommand --help (FM-001)", async () => {
     const sample = JSON.stringify(makeSampleTaxSummary());
     const unknown = makeMemoryIo({ "summary.json": sample });
-    expect(await runCli(["validate", "summary.json", "--verfy-seal"], unknown.io)).toBe(1);
+    expect(await runCli(["validate", "summary.json", "--verfy-seal"], unknown.io)).toBe(2);
     expect(unknown.stderr.join("")).toContain('Unknown option for validate: --verfy-seal');
     expect(unknown.stdout.join("")).toBe("");
 
     const exportUnknown = makeMemoryIo({ "summary.json": sample });
-    expect(await runCli(["export", "summary.json", "--format", "txf", "--not-a-real-flag"], exportUnknown.io)).toBe(1);
+    expect(await runCli(["export", "summary.json", "--format", "txf", "--not-a-real-flag"], exportUnknown.io)).toBe(2);
     expect(exportUnknown.stderr.join("")).toContain("Unknown option for export: --not-a-real-flag");
 
     const helpMem = makeMemoryIo({}, false);

@@ -14,7 +14,7 @@ import type { ParsedCommand } from "./args.js";
 import { executeExpansionCommand } from "./expansion-commands.js";
 import { formatFeedbackOutput, formatHelpText, isInteractiveCli, type CliIo } from "./help.js";
 import { formatPreviewJson, formatPreviewText } from "./preview.js";
-import { executeUpdateCommand } from "./update-command.js";
+import { executeCheckUpdateNotes, executeUpdateCommand, executeWhatsNew } from "./notes-commands.js";
 
 function buildExportJsonSummary(
   gated: GatedExportResult,
@@ -188,13 +188,10 @@ function handleTaxonomy(cmd: Extract<ParsedCommand, { kind: "taxonomy" }>, io: C
 }
 
 async function handleUpdate(
-  cmd: Extract<ParsedCommand, { kind: "check-update" | "update" }>,
+  cmd: Extract<ParsedCommand, { kind: "update" }>,
   io: CliIo,
 ): Promise<number> {
-  return executeUpdateCommand(
-    { apply: cmd.kind === "update" ? true : cmd.apply, dryRun: cmd.dryRun, json: cmd.json },
-    io,
-  );
+  return executeUpdateCommand({ apply: true, dryRun: cmd.dryRun, json: cmd.json }, io);
 }
 
 function executeSyncMetaCommand(
@@ -226,6 +223,19 @@ function isExpansionCommand(
   return cmd.kind === "diagnose" || cmd.kind === "k1-import" || cmd.kind === "k1-export";
 }
 
+function isNotesCommand(
+  cmd: ParsedCommand,
+): cmd is Extract<ParsedCommand, { kind: "check-update" | "whats-new" }> {
+  return cmd.kind === "check-update" || cmd.kind === "whats-new";
+}
+
+function executeNotesCommand(
+  cmd: Extract<ParsedCommand, { kind: "check-update" | "whats-new" }>,
+  io: CliIo,
+): number {
+  return cmd.kind === "check-update" ? executeCheckUpdateNotes(cmd, io) : executeWhatsNew(cmd, io);
+}
+
 /** Dispatches a parsed CLI command using the supplied I/O interface. */
 export async function executeCommand(cmd: ParsedCommand, io: CliIo): Promise<number> {
   if (isMetaCommand(cmd)) return executeSyncMetaCommand(cmd, io);
@@ -234,5 +244,6 @@ export async function executeCommand(cmd: ParsedCommand, io: CliIo): Promise<num
   if (cmd.kind === "validate") return handleValidate(cmd, io);
   if (cmd.kind === "taxonomy") return handleTaxonomy(cmd, io);
   if (isExpansionCommand(cmd)) return executeExpansionCommand(cmd, io);
+  if (isNotesCommand(cmd)) return executeNotesCommand(cmd, io);
   return handleUpdate(cmd, io);
 }

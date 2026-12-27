@@ -91,6 +91,16 @@ try {
   const version = run(["--version"]).trim();
   if (version !== JSON.parse(readFileSync("package.json", "utf8")).version) throw new Error("Unexpected version: " + version);
 
+  const notes = JSON.parse(run(["check-update", "--from", "0.1.0", "--to", version, "--json"]));
+  if (!Array.isArray(notes.features) || notes.toVersion !== version) throw new Error("check-update smoke failed");
+
+  try {
+    run(["--help", "extra"]);
+    throw new Error("Expected --help extra to exit 2");
+  } catch (err) {
+    if (err.status !== 2) throw new Error("Expected exit 2 for trailing --help args");
+  }
+
   const valOut = JSON.parse(run(["validate", inputPath, "--verify-seal", "--json"]));
   if (!valOut.valid || !valOut.sealVerified) throw new Error("Validation failed");
 
@@ -135,7 +145,7 @@ try {
     }
   }
 
-  console.log("Smoke test passed: all 9 adapters, preview, pre-export gate, seal verification, CI silence, and cross-hints verified.");
+  console.log("Smoke test passed: all 9 adapters, preview, pre-export gate, seal verification, offline check-update, CI silence, and cross-hints verified.");
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }
