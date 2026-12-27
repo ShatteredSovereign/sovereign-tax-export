@@ -4,7 +4,7 @@
  * while allowing ancestor OS symlinks such as macOS `/var` -> `/private/var`.
  */
 
-import { lstatSync, realpathSync } from "node:fs";
+import { lstatSync, realpathSync, type Stats } from "node:fs";
 import * as path from "node:path";
 import { fail } from "../errors.js";
 
@@ -76,7 +76,7 @@ function rejectSymlinkTarget(resolved: string, label: string): void {
     }
   } catch (err: unknown) {
     if (isCliUsage(err)) throw err;
-    if (errnoCode(err) === "ENOENT") return;
+    if (isMissingPath(err)) return;
     fail("CLI_USAGE_ERROR", "Cannot inspect " + label + " path");
   }
 }
@@ -91,13 +91,20 @@ function rejectSymlinkEscape(resolved: string, label: string): void {
   }
 }
 
+function inspectAncestorStat(stat: Stats, current: string, label: string): void {
+  if (stat.isSymbolicLink()) {
+    rejectVaultSegments(realpathSync(current), label);
+    return;
+  }
+  if (!stat.isDirectory()) fail("CLI_USAGE_ERROR", label + " path parent is not a directory");
+}
+
 function inspectAncestor(current: string, label: string): void {
   try {
-    if (!lstatSync(current).isSymbolicLink()) return;
-    rejectVaultSegments(realpathSync(current), label);
+    inspectAncestorStat(lstatSync(current), current, label);
   } catch (err: unknown) {
     if (isCliUsage(err)) throw err;
-    if (errnoCode(err) === "ENOENT") return;
+    if (isMissingPath(err)) return;
     fail("CLI_USAGE_ERROR", "Cannot inspect " + label + " path");
   }
 }
@@ -109,6 +116,11 @@ function preserveNativeSeparators(original: string, resolved: string): string {
 
 function errnoCode(err: unknown): string | undefined {
   return (err as NodeJS.ErrnoException).code;
+}
+
+function isMissingPath(err: unknown): boolean {
+  const code = errnoCode(err);
+  return code === "ENOENT" || code === "ENOTDIR";
 }
 
 function isCliUsage(err: unknown): boolean {

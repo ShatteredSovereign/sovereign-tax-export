@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -119,7 +119,20 @@ describe("changelog loader and path-guard coverage", () => {
 
       const blocker = path.join(dir, "not-a-dir");
       writeFileSync(blocker, "file");
-      expect(() => assertSafeLocalPath(path.join(blocker, "state.json"), "state")).toThrow(/Cannot inspect/);
+      expect(() => assertSafeLocalPath(path.join(blocker, "state.json"), "state")).toThrow(/not a directory/);
+
+      if (process.platform !== "win32") {
+        const locked = path.join(dir, "locked");
+        mkdirSync(locked);
+        const secret = path.join(locked, "state.json");
+        writeFileSync(secret, "{}");
+        chmodSync(locked, 0);
+        try {
+          expect(() => assertSafeLocalPath(secret, "state")).toThrow(/Cannot inspect/);
+        } finally {
+          chmodSync(locked, 0o700);
+        }
+      }
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
