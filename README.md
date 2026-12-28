@@ -34,10 +34,16 @@ Zero-dependency TypeScript library and CLI that converts standardized `TaxSummar
 
 Full IRS line and TXF v042 documentation: [docs/TAXONOMY.md](docs/TAXONOMY.md).
 
+> **Source-Available for public code audit, math verification, and non-commercial evaluation.** This repository is part of Sovereign Suite, which is commercial software, not a free MIT npm package. For production or commercial use, get the official Sovereign Suite desktop installer and a license at https://infinitesystems.org.
+
 ## Installation
 
 ```bash
-npm install sovereign-tax-export
+git clone https://github.com/ShatteredSovereign/sovereign-tax-export.git
+cd sovereign-tax-export
+npm ci
+npm run build
+npm link   # puts the sovereign-tax-export command on your PATH for local evaluation
 ```
 
 ## CLI Usage
@@ -131,4 +137,6 @@ The desktop app, a live CPA workflow sandbox, and pricing are on infinitesystems
 
 ## License
 
-MIT
+**Source-Available (Infinite Systems Commercial License)** — public and auditable for inspection and math verification; production/commercial use requires a Sovereign Suite license from https://infinitesystems.org.
+
+Copyright (c) 2026 Infinite Systems, LLC. See [LICENSE](LICENSE).
