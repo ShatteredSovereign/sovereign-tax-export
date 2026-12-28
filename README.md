@@ -131,4 +131,6 @@ The desktop app, a live CPA workflow sandbox, and pricing are on infinitesystems
 
 ## License
 
-MIT
+**Source-Available (Infinite Systems Commercial License)** — public and auditable for inspection and math verification; production/commercial use requires a Sovereign Suite license from https://infinitesystems.org.
+
+Copyright (c) 2026 Infinite Systems, LLC. See [LICENSE](LICENSE).
