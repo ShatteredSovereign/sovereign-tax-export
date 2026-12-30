@@ -22,6 +22,7 @@ export interface WorkspaceSession {
   accounts: IntakeAccount[];
   dispositions: CapitalDisposition[];
   k1Partners: ScheduleK1Summary[];
+  categoryMemory: Partial<Record<EntityType, Record<string, string>>>;
   form990: Form990Completeness | null;
   form1041: Form1041Completeness | null;
   document: TaxSummaryJson | null;
@@ -40,6 +41,7 @@ export function createWorkspaceSession(): WorkspaceSession {
     accounts: [],
     dispositions: [],
     k1Partners: [],
+    categoryMemory: {},
     form990: null,
     form1041: null,
     document: null,

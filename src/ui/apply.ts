@@ -20,11 +20,13 @@ import type { EntityType, TaxYear } from "../types.js";
 import { produceWorkspaceExport } from "./export-file.js";
 import {
   dispositionFromUnknown,
+  entityUsesK1,
   form1041FromUnknown,
   form990FromUnknown,
   k1FromUnknown,
 } from "./extras.js";
 import { importWorkspaceK1 } from "./k1-workspace.js";
+import { rememberAccountCategories, restoreAccountCategories } from "./mapping-memory.js";
 import { clearLastExport, type WorkspaceSession } from "./session.js";
 
 /** JSON body accepted by the workspace header and mapping endpoints. */
@@ -82,10 +84,16 @@ function dropUnknownCategories(session: WorkspaceSession): void {
 
 /** Updates year, return type, and business name. */
 export function applyWorkspaceHeader(session: WorkspaceSession, body: WorkspacePatch): void {
+  const previousType = session.entityType;
   session.taxYear = asYear(body.taxYear, session.taxYear);
   session.entityType = asEntity(body.entityType, session.entityType);
   if (typeof body.entityName === "string") session.entityName = body.entityName;
-  dropUnknownCategories(session);
+  if (session.entityType !== previousType) {
+    rememberAccountCategories(session, previousType);
+    restoreAccountCategories(session);
+  } else {
+    dropUnknownCategories(session);
+  }
   applyWorkspaceExtras(session, body);
   clearLastExport(session);
 }
@@ -124,7 +132,7 @@ export function applyWorkspaceExtras(session: WorkspaceSession, body: WorkspaceP
       .map((row, index) => dispositionFromUnknown(row, index))
       .filter((row) => row !== null);
   }
-  if (Array.isArray(body.k1Partners)) {
+  if (Array.isArray(body.k1Partners) && entityUsesK1(session.entityType)) {
     session.k1Partners = body.k1Partners
       .map((row, index) => k1FromUnknown(row, session.entityType, index))
       .filter((row) => row !== null);
@@ -135,11 +143,12 @@ export function applyWorkspaceExtras(session: WorkspaceSession, body: WorkspaceP
 
 /** Replaces accounts from the hand-entry / mapping grid. */
 export function applyWorkspaceAccounts(session: WorkspaceSession, body: WorkspacePatch): void {
-  applyWorkspaceHeader(session, body);
+  const previousType = session.entityType;
   const rows = body.accounts;
   if (!Array.isArray(rows)) fail("INVALID_INPUT", "Account list is required");
   session.accounts = withoutBlankAccounts(rows.map((row, index) => accountFromUnknown(row, index)));
-  applyWorkspaceExtras(session, body);
+  if (session.entityType === previousType) rememberAccountCategories(session, previousType);
+  applyWorkspaceHeader(session, body);
   session.source = session.source === "none" ? "hand" : session.source;
   session.document = null;
 }

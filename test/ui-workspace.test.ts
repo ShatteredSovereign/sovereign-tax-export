@@ -62,6 +62,60 @@ describe("Tax Export workspace UI", () => {
     expect(blocked.status).toBe(400);
   });
 
+  it("does not claim a clean review before Review problems, and restores mappings after a return-type round trip", async () => {
+    const handle = await start();
+    const base = "http://127.0.0.1:" + String(handle.port);
+    const imported = await fetch(base + "/api/import?name=tb.csv", { method: "POST", body: TB_CSV });
+    const mapped = await imported.json() as { workspace: { accounts: Array<Record<string, string>>; ready: boolean; problems: unknown[] } };
+    expect(mapped.workspace.ready).toBe(false);
+    const accounts = mapped.workspace.accounts.map((row) => ({
+      ...row,
+      debit: (Number(row["debitCents"]) / 100).toFixed(2),
+      credit: (Number(row["creditCents"]) / 100).toFixed(2),
+    }));
+    await fetch(base + "/api/accounts", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        entityName: "Bayou Client LLC",
+        taxYear: 2026,
+        entityType: "1065",
+        accounts,
+        k1Partners: [{ recipientName: "Alice Partner", ownershipPercent: "100.00", ordinaryIncome: "2000.00" }],
+      }),
+    });
+    const switched = await fetch(base + "/api/accounts", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        entityName: "Bayou Client LLC",
+        taxYear: 2026,
+        entityType: "1040-sch-e",
+        accounts,
+        k1Partners: [],
+      }),
+    });
+    const afterSwitch = await switched.json() as { workspace: { k1Partners: unknown[]; accounts: Array<{ category: string }> } };
+    expect(afterSwitch.workspace.k1Partners).toHaveLength(1);
+    const restored = await fetch(base + "/api/accounts", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        entityName: "Bayou Client LLC",
+        taxYear: 2026,
+        entityType: "1065",
+        accounts: afterSwitch.workspace.accounts.map((row) => ({
+          ...row,
+          debit: (Number((row as { debitCents?: string }).debitCents ?? "0") / 100).toFixed(2),
+          credit: (Number((row as { creditCents?: string }).creditCents ?? "0") / 100).toFixed(2),
+        })),
+      }),
+    });
+    const back = await restored.json() as { workspace: { accounts: Array<{ accountNumber: string; category: string }>; k1Partners: unknown[] } };
+    expect(back.workspace.k1Partners).toHaveLength(1);
+    expect(back.workspace.accounts.find((row) => row.accountNumber === "1000")?.category).toBe("balance_sheet.cash");
+  });
+
   it("imports a trial balance, reviews it, and downloads a Drake CSV", async () => {
     const handle = await start();
     const base = "http://127.0.0.1:" + String(handle.port);

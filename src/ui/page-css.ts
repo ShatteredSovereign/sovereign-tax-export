@@ -70,6 +70,7 @@ th{text-align:left;background:var(--input)}
 .problems{margin:10px 0;padding:10px;border:1px solid var(--line);border-radius:8px}
 .problems .error{color:var(--danger)}
 .formats{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin:12px 0}
+.formats:not(:has(button)){display:block}
 .formats button{width:100%;text-align:left;min-height:44px}
 .cat-full{display:block;margin-top:4px;color:var(--muted);font-size:12px;white-space:normal}
 .panel{margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}

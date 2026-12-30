@@ -45,8 +45,11 @@ function headerPayload(){
 function clearReview(){
   $("problems").textContent = "Review the mapped accounts to see problems and export formats.";
   $("formats").replaceChildren();
+  $("formats").style.display = "block";
   $("schedules").replaceChildren();
+  $("schedules").hidden = true;
   $("k1Download").hidden = true;
+  $("status").textContent = "";
 }
 function readAccounts(){
   return [...document.querySelectorAll("#mapBody tr")].map((tr) => ({

@@ -109,7 +109,7 @@ function workspaceReview(): string {
   <button type="button" class="primary" id="review">Review problems</button>
 </div>
 <div class="problems" id="problems">Import a spreadsheet or add accounts by hand to begin.</div>
-<div class="panel" id="schedules"></div>
+<div class="panel" id="schedules" hidden></div>
 <div class="formats" id="formats"></div>
 <p id="status" class="muted" aria-live="polite"></p>
 <script>${workspaceCoreHasTotals() && workspaceExtrasReady() ? WORKSPACE_JS_CORE + WORKSPACE_JS_EXTRAS : ""}</script>

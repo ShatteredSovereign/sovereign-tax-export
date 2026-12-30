@@ -56,6 +56,11 @@ function k1FormType(entityType: EntityType): ScheduleK1FormType | null {
   return null;
 }
 
+/** True when the return type can carry Schedule K-1 partner rows. */
+export function entityUsesK1(entityType: EntityType): boolean {
+  return k1FormType(entityType) !== null;
+}
+
 /** Reads one K-1 partner row from the workspace. */
 export function k1FromUnknown(raw: unknown, entityType: EntityType, index: number): ScheduleK1Summary | null {
   const formType = k1FormType(entityType);

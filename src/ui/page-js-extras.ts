@@ -84,17 +84,19 @@ function renderExtras(ws){
 }
 function renderProblems(ws){
   const box = $("problems");
-  if (!ws.problems.length) { box.textContent = "No problems found. You can download an export."; return; }
+  if (!ws.problems.length && ws.ready) { box.textContent = "No problems found. You can download an export."; return; }
+  if (!ws.problems.length) { box.textContent = "Review the mapped accounts to see problems and export formats."; return; }
   box.replaceChildren(...ws.problems.map((p) => { const d = document.createElement("div"); d.className = p.severity; d.textContent = p.message; return d; }));
 }
 function renderFormats(ws){
   const box = $("formats");
   box.replaceChildren();
-  if (!ws.formats.length) { box.textContent = "Review the mapped accounts to see export formats that can produce a file."; return; }
+  if (!ws.formats.length) { box.style.display = "block"; box.textContent = "Review the mapped accounts to see export formats that can produce a file."; return; }
+  box.style.display = "grid";
   for (const fmt of ws.formats) {
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.textContent = "Download " + fmt.software + " " + fmt.fileType;
+    btn.textContent = "Download " + fmt.software;
     btn.onclick = () => downloadFormat(fmt.format);
     box.appendChild(btn);
   }
@@ -102,10 +104,11 @@ function renderFormats(ws){
 function renderSchedules(ws){
   const box = $("schedules");
   box.replaceChildren();
-  if (!ws.schedules || !ws.schedules.length) return;
+  if (!ws.schedules || !ws.schedules.length) { box.hidden = true; return; }
+  box.hidden = false;
   for (const row of ws.schedules) {
     const line = document.createElement("div");
-    line.textContent = "Schedule " + row.schedule + ": " + row.label + " " + row.amount;
+    line.textContent = "Schedule " + row.schedule + ": " + row.label + " " + centsToDollar(parseShownDollar(row.amount).toString());
     box.appendChild(line);
   }
 }
