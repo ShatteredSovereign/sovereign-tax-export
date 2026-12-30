@@ -1,15 +1,31 @@
 /**
- * CLI handlers for diagnose, k1-import, and k1-export.
+ * CLI handlers for diagnose, k1-import, k1-export, and the CPA workspace.
  */
 import { collectRoundTripDiagnostics } from "../diagnostics.js";
 import { exportScheduleK1, importScheduleK1, summarizeK1Package } from "../k1/index.js";
 import { safeJsonParse } from "../sanitize.js";
 import { assertEntityType, assertTaxYear } from "../taxonomy/index.js";
 import type { TaxSummaryJson } from "../types.js";
+import { startTaxExportUi } from "../ui/start.js";
 import type { CliIo } from "./help.js";
+import type { ParsedCommand } from "./parsed-command.js";
 import type { DiagnoseCommand, K1ExportCommand, K1ImportCommand } from "./expansion-args.js";
 
 type ExpansionCommand = DiagnoseCommand | K1ImportCommand | K1ExportCommand;
+
+function workspaceReadyLine(port: number): string {
+  return "Tax Export workspace http://127.0.0.1:" + String(port) + "/\n";
+}
+
+/** Binds the Tax Export workspace and prints its loopback URL. */
+export async function executeUiCommand(
+  cmd: Extract<ParsedCommand, { kind: "ui" }>,
+  io: CliIo,
+): Promise<number> {
+  const handle = await startTaxExportUi({ port: cmd.port });
+  io.writeStdout(workspaceReadyLine(handle.port));
+  return 0;
+}
 
 /** Dispatches diagnose / k1-import / k1-export commands. */
 export function executeExpansionCommand(cmd: ExpansionCommand, io: CliIo): number {

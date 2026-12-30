@@ -172,6 +172,30 @@ export {
   type ScheduleK1Package,
 } from "./k1/index.js";
 export {
+  parseDollarCents,
+  formatDollarInput,
+  parseCsvTable,
+  parseXlsxTable,
+  loadUploadedSheet,
+  parseTrialBalanceTable,
+  parseTransactionTable,
+  suggestAccountCategories,
+  assembleTaxSummary,
+  reviewIntakeAccounts,
+  reviewTaxSummary,
+  listWorkingFormats,
+  inferAccountClass,
+  amountsFromColumns,
+  accountDollarFields,
+  type IntakeAccount,
+  type AssembleInput,
+  type ReviewProblem,
+  type AvailableFormat,
+  type LoadedSheet,
+  type SheetTable,
+} from "./intake/index.js";
+export { startTaxExportUi, closeActiveTaxExportUi, workspaceListenUrl, isWorkspaceLoopback, resolveWorkspacePort, type TaxExportUiHandle } from "./ui/start.js";
+export {
   computeChangelogDelta,
   changelogDeltaHasNotes,
   type ChangelogDelta,

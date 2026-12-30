@@ -11,7 +11,7 @@ import { getTaxonomy, getTaxYearMetadata } from "../taxonomy/index.js";
 import { PACKAGE_VERSION, type TaxSummaryJson } from "../types.js";
 import { validateTaxSummary } from "../validate.js";
 import type { ParsedCommand } from "./args.js";
-import { executeExpansionCommand } from "./expansion-commands.js";
+import { executeExpansionCommand, executeUiCommand } from "./expansion-commands.js";
 import { formatFeedbackOutput, formatHelpText, isInteractiveCli, type CliIo } from "./help.js";
 import { formatPreviewJson, formatPreviewText } from "./preview.js";
 import { executeCheckUpdateNotes, executeUpdateCommand, executeWhatsNew } from "./notes-commands.js";
@@ -243,7 +243,13 @@ export async function executeCommand(cmd: ParsedCommand, io: CliIo): Promise<num
   if (cmd.kind === "preview") return handlePreview(cmd, io);
   if (cmd.kind === "validate") return handleValidate(cmd, io);
   if (cmd.kind === "taxonomy") return handleTaxonomy(cmd, io);
+  return dispatchRemaining(cmd, io);
+}
+
+async function dispatchRemaining(cmd: ParsedCommand, io: CliIo): Promise<number> {
+  if (cmd.kind === "ui") return executeUiCommand(cmd, io);
   if (isExpansionCommand(cmd)) return executeExpansionCommand(cmd, io);
   if (isNotesCommand(cmd)) return executeNotesCommand(cmd, io);
-  return handleUpdate(cmd, io);
+  if (cmd.kind === "update") return handleUpdate(cmd, io);
+  return 1;
 }

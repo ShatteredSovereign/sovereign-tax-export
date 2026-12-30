@@ -42,6 +42,7 @@ export function formatHelpText(isInteractive: boolean): string {
     "  sovereign-tax-export preview <input.json> --format <fmt> [--rows 10] [--json]",
     "  sovereign-tax-export validate <input.json> [--verify-seal] [--allow-unsealed] [--json]",
     "  sovereign-tax-export taxonomy [--tax-year 2025|2026] [--entity-type <type>] [--json]",
+    "  sovereign-tax-export ui [--port <n>] [--data <dir>] [--no-open]",
     "  sovereign-tax-export diagnose <input.json> --format <fmt> [--k1 <k1.json>] [--json]",
     "  sovereign-tax-export k1-import <k1.json|k1.csv> --format json|csv [--json]",
     "  sovereign-tax-export k1-export <k1.json|k1.csv> --input-format json|csv --format json|csv [-o out]",

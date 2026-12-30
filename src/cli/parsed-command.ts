@@ -64,4 +64,9 @@ export type ParsedCommand =
     }
   | DiagnoseCommand
   | K1ImportCommand
-  | K1ExportCommand;
+  | K1ExportCommand
+  | {
+      readonly kind: "ui";
+      readonly port: number;
+      readonly dataDir?: string;
+    };

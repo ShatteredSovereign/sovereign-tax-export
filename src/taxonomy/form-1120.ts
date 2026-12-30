@@ -2,6 +2,7 @@
  * Versioned IRS Form 1120 (C-Corporation) tax-line taxonomy for 2025 and 2026
  * covering Page 1 Income/Deductions and Schedule L Balance Sheet.
  */
+import { scheduleMSpecs } from "./schedule-m.js";
 import { buildTaxonomyTable, type TaxLineMapping } from "./types.js";
 
 const FORM_1120_TABLE: readonly TaxLineMapping[] = buildTaxonomyTable([
@@ -26,6 +27,7 @@ const FORM_1120_TABLE: readonly TaxLineMapping[] = buildTaxonomyTable([
   ["balance_sheet.accounts_payable", "L", "1120 Sch L", "Line 16", "Accounts payable", "666", "1120-L16", "1120.L16", "CL.16", "1120-L16", "TA-1120-L16"],
   ["balance_sheet.liabilities", "L", "1120 Sch L", "Line 18", "Other current liabilities", "668", "1120-L18", "1120.L18", "CL.18", "1120-L18", "TA-1120-L18"],
   ["balance_sheet.equity", "E", "1120 Sch L", "Line 25", "Retained earnings - unappropriated", "675", "1120-L25", "1120.L25", "CL.25", "1120-L25", "TA-1120-L25"],
+  ...scheduleMSpecs("1120"),
 ]);
 
 /** Returns the Form 1120 (C-Corporation) taxonomy table for 2025 or 2026. */
