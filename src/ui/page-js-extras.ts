@@ -13,6 +13,11 @@ function extrasHasReviewClear(): boolean {
 /** Extra workspace browser script. */
 export const WORKSPACE_JS_EXTRAS = `
 function moneyOrBlank(cents){ return cents ? centsToDollar(cents) : ""; }
+function shownPercent(value){
+  const text = String(value || "");
+  if (!text) return "";
+  return text.includes(".") ? text : text + ".00";
+}
 function renderDispositions(rows){
   const body = $("dispBody");
   body.replaceChildren();
@@ -43,7 +48,7 @@ function addK1(row){
   tr.innerHTML = '<td><input class="k1name"></td><td class="num"><input class="k1pct" inputmode="decimal"></td><td class="num"><input class="k1inc" inputmode="decimal"></td><td class="num"><input class="k1dist" inputmode="decimal"></td><td class="num"><input class="k1gp" inputmode="decimal"></td><td><button type="button" class="remove">Remove</button></td>';
   if (row) {
     tr.querySelector(".k1name").value = row.recipientName || "";
-    tr.querySelector(".k1pct").value = row.ownershipPercent || "";
+    tr.querySelector(".k1pct").value = shownPercent(row.ownershipPercent);
     tr.querySelector(".k1inc").value = moneyOrBlank(row.ordinaryBusinessIncomeCents);
     tr.querySelector(".k1dist").value = moneyOrBlank(row.distributionsCents);
     tr.querySelector(".k1gp").value = moneyOrBlank(row.guaranteedPaymentsCents);
@@ -96,7 +101,7 @@ function renderFormats(ws){
   for (const fmt of ws.formats) {
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.textContent = "Download " + fmt.software;
+    btn.textContent = fmt.format === "txf" ? "Download Tax Exchange Format" : "Download " + fmt.software + " " + fmt.fileType;
     btn.onclick = () => downloadFormat(fmt.format);
     box.appendChild(btn);
   }
@@ -168,7 +173,10 @@ async function downloadFormat(format){
 }
 async function downloadK1(){
   await saveAccounts();
+  const reviewed = await fetch("/api/review", { method:"POST", headers:{ "content-type":"application/json" }, body: JSON.stringify(headerPayload()) }).then((r) => r.json());
+  render(reviewed.workspace);
   const data = await api("/api/k1-export", { method:"POST", headers:{ "content-type":"application/json" }, body: JSON.stringify(headerPayload()) });
+  render(reviewed.workspace);
   startDownload(data.download);
   setStatus("Download started for " + data.fileName + ".");
 }
