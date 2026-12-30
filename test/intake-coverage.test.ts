@@ -88,6 +88,8 @@ describe("intake coverage", () => {
   it("covers spreadsheet XML helpers, ZIP guards, and format labels", () => {
     expect(parseSharedStrings(undefined)).toEqual([]);
     expect(parseSharedStrings("<sst><si><t>Cash</t></si></sst>")).toEqual(["Cash"]);
+    expect(parseSharedStrings("<sst><si><t>Cash<!--note--></t></si></sst>")).toEqual(["Cash"]);
+    expect(parseSharedStrings("<sst><si><t>&lt;Cash&gt;</t></si></sst>")).toEqual(["<Cash>"]);
     const grid = parseSheetGrid('<row><c r="B1" t="s"><v>0</v></c><c r="C1"><v>12</v></c></row>', ["Cash"]);
     expect(grid[0]?.[1]).toBe("Cash");
     expect(firstSheetPath("<workbook></workbook>", "")).toBe("xl/worksheets/sheet1.xml");

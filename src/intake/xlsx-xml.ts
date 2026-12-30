@@ -11,14 +11,31 @@ function decodeXml(text: string): string {
     .replace(/&amp;/g, "&");
 }
 
-function stripTags(xml: string): string {
-  let current = xml.replace(/<!--[\s\S]*?-->/g, "");
-  for (;;) {
-    const next = current.replace(/<[^>]*>/g, "");
-    if (next === current) break;
-    current = next;
+function skipUntil(text: string, start: number, endToken: string): number {
+  const end = text.indexOf(endToken, start);
+  return end === -1 ? text.length : end + endToken.length;
+}
+
+function textOutsideMarkup(xml: string): string {
+  let out = "";
+  let i = 0;
+  while (i < xml.length) {
+    if (xml.startsWith("<!--", i)) {
+      i = skipUntil(xml, i + 4, "-->");
+      continue;
+    }
+    if (xml.charAt(i) === "<") {
+      i = skipUntil(xml, i + 1, ">");
+      continue;
+    }
+    out += xml.charAt(i);
+    i += 1;
   }
-  return decodeXml(current);
+  return out;
+}
+
+function stripTags(xml: string): string {
+  return decodeXml(textOutsideMarkup(xml));
 }
 
 /** Extracts shared string table values from xl/sharedStrings.xml. */
