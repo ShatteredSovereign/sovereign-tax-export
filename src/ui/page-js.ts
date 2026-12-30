@@ -50,6 +50,9 @@ function clearReview(){
   $("schedules").hidden = true;
   $("k1Download").hidden = true;
   $("status").textContent = "";
+  const steps = document.querySelectorAll(".steps span");
+  const on = document.querySelectorAll("#mapBody tr").length ? 1 : 0;
+  steps.forEach((el, i) => el.classList.toggle("on", i === on));
 }
 function readAccounts(){
   return [...document.querySelectorAll("#mapBody tr")].map((tr) => ({
