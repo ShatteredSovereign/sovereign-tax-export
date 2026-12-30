@@ -12,6 +12,7 @@ import {
   tryWorkspaceExport,
   workspaceSnapshot,
 } from "./apply.js";
+import { produceK1Package } from "./k1-workspace.js";
 import { parseJsonBody, readBody, sendJson } from "./json.js";
 import { workspaceHtml } from "./page.js";
 import type { WorkspaceSession } from "./session.js";
@@ -38,10 +39,13 @@ async function handleAccounts(req: IncomingMessage, res: ServerResponse, session
   sendJson(res, HTTP_OK, { ok: true, workspace: workspaceSnapshot(session) });
 }
 
-async function handleReview(req: IncomingMessage, res: ServerResponse, session: WorkspaceSession): Promise<void> {
-  const body = parseJsonBody(await readBody(req));
+function applyPatch(session: WorkspaceSession, body: Record<string, unknown>): void {
   if (body["accounts"] !== undefined) applyWorkspaceAccounts(session, body);
   else applyWorkspaceHeader(session, body);
+}
+
+async function handleReview(req: IncomingMessage, res: ServerResponse, session: WorkspaceSession): Promise<void> {
+  applyPatch(session, parseJsonBody(await readBody(req)));
   try {
     ensureWorkspaceDocument(session);
   } catch (err: unknown) {
@@ -63,12 +67,24 @@ async function handleExport(req: IncomingMessage, res: ServerResponse, session: 
   sendJson(res, HTTP_OK, { ok: true, fileName: session.lastFileName, download: "/download" });
 }
 
+async function handleK1Export(req: IncomingMessage, res: ServerResponse, session: WorkspaceSession): Promise<void> {
+  const raw = await readBody(req);
+  if (raw.length > 0) applyPatch(session, parseJsonBody(raw));
+  try {
+    const produced = produceK1Package(session);
+    sendJson(res, HTTP_OK, { ok: true, fileName: produced.fileName, download: "/download" });
+  } catch (err: unknown) {
+    const error = err instanceof TaxExportError ? err.message : "The K-1 package could not be created.";
+    sendJson(res, HTTP_BAD_REQUEST, { ok: false, error });
+  }
+}
+
 function handleDownload(res: ServerResponse, session: WorkspaceSession): void {
   if (session.lastBytes === null || session.lastFileName === null) {
     sendJson(res, HTTP_NOT_FOUND, { ok: false, error: "No export file is ready to download." });
     return;
   }
-    res.writeHead(HTTP_OK, {
+  res.writeHead(HTTP_OK, {
     "content-type": "application/octet-stream",
     "content-disposition": 'attachment; filename="' + session.lastFileName.replace(/"/g, "") + '"',
     "cache-control": "no-store",
@@ -114,6 +130,10 @@ async function handlePost(
   }
   if (url.pathname === "/api/export") {
     await handleExport(req, res, session);
+    return true;
+  }
+  if (url.pathname === "/api/k1-export") {
+    await handleK1Export(req, res, session);
     return true;
   }
   return false;

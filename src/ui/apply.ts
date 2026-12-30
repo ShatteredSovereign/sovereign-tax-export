@@ -4,6 +4,7 @@
 import { fail, TaxExportError } from "../errors.js";
 import {
   assembleTaxSummary,
+  buildScheduleSummary,
   inferAccountClass,
   listWorkingFormats,
   loadUploadedSheet,
@@ -11,11 +12,19 @@ import {
   reviewIntakeAccounts,
   reviewTaxSummary,
   suggestAccountCategories,
+  withoutBlankAccounts,
   type IntakeAccount,
 } from "../intake/index.js";
 import { getTaxonomy, assertEntityType, assertTaxYear } from "../taxonomy/index.js";
 import type { EntityType, TaxYear } from "../types.js";
 import { produceWorkspaceExport } from "./export-file.js";
+import {
+  dispositionFromUnknown,
+  form1041FromUnknown,
+  form990FromUnknown,
+  k1FromUnknown,
+} from "./extras.js";
+import { importWorkspaceK1 } from "./k1-workspace.js";
 import { clearLastExport, type WorkspaceSession } from "./session.js";
 
 /** JSON body accepted by the workspace header and mapping endpoints. */
@@ -24,6 +33,10 @@ export interface WorkspacePatch {
   readonly entityType?: unknown;
   readonly entityName?: unknown;
   readonly accounts?: unknown;
+  readonly dispositions?: unknown;
+  readonly k1Partners?: unknown;
+  readonly form990?: unknown;
+  readonly form1041?: unknown;
 }
 
 function asString(value: unknown, fallback = ""): string {
@@ -45,8 +58,8 @@ function accountFromUnknown(raw: unknown, index: number): IntakeAccount {
     fail("INVALID_INPUT", "Account row " + String(index + 1) + " is not an object");
   }
   const row = raw as Record<string, unknown>;
-  const accountNumber = asString(row["accountNumber"]).trim() || String(index + 1);
-  const accountName = asString(row["accountName"]).trim() || accountNumber;
+  const accountNumber = asString(row["accountNumber"]).trim();
+  const accountName = asString(row["accountName"]).trim();
   const accountClass = inferAccountClass(asString(row["accountClass"]), accountNumber);
   const debit = parseDollarCents(asString(row["debit"], "0"), "debit");
   const credit = parseDollarCents(asString(row["credit"], "0"), "credit");
@@ -60,23 +73,43 @@ function accountFromUnknown(raw: unknown, index: number): IntakeAccount {
   };
 }
 
+function dropUnknownCategories(session: WorkspaceSession): void {
+  const allowed = new Set(getTaxonomy(session.taxYear, session.entityType).map((row) => row.category));
+  session.accounts = session.accounts.map((account) => (
+    allowed.has(account.category) ? account : { ...account, category: "" }
+  ));
+}
+
 /** Updates year, return type, and business name. */
 export function applyWorkspaceHeader(session: WorkspaceSession, body: WorkspacePatch): void {
   session.taxYear = asYear(body.taxYear, session.taxYear);
   session.entityType = asEntity(body.entityType, session.entityType);
   if (typeof body.entityName === "string") session.entityName = body.entityName;
+  dropUnknownCategories(session);
+  applyWorkspaceExtras(session, body);
   clearLastExport(session);
 }
 
-/** Imports an uploaded spreadsheet or TaxSummaryJson. */
+function copySummaryExtras(session: WorkspaceSession): void {
+  const doc = session.document;
+  if (doc === null) return;
+  session.dispositions = [...(doc.dispositions ?? [])];
+  session.k1Partners = [...(doc.k1Summaries ?? [])];
+  session.form990 = doc.form990 ?? null;
+  session.form1041 = doc.form1041 ?? null;
+}
+
+/** Imports an uploaded spreadsheet, TaxSummaryJson, or K-1 package. */
 export function applyWorkspaceImport(session: WorkspaceSession, fileName: string, bytes: Uint8Array): void {
-  const loaded = loadUploadedSheet(fileName, bytes);
   clearLastExport(session);
+  if (importWorkspaceK1(session, fileName, bytes)) return;
+  const loaded = loadUploadedSheet(fileName, bytes);
   if (loaded.kind === "summary") {
     session.document = loaded.document;
     session.source = "summary";
     session.accounts = [];
     session.entityName = loaded.document.entity.name;
+    copySummaryExtras(session);
     return;
   }
   session.document = null;
@@ -84,12 +117,29 @@ export function applyWorkspaceImport(session: WorkspaceSession, fileName: string
   session.accounts = [...suggestAccountCategories(loaded.accounts, session.taxYear, session.entityType)];
 }
 
+/** Applies capital sales, K-1 partners, and Form 990/1041 fields from the workspace. */
+export function applyWorkspaceExtras(session: WorkspaceSession, body: WorkspacePatch): void {
+  if (Array.isArray(body.dispositions)) {
+    session.dispositions = body.dispositions
+      .map((row, index) => dispositionFromUnknown(row, index))
+      .filter((row) => row !== null);
+  }
+  if (Array.isArray(body.k1Partners)) {
+    session.k1Partners = body.k1Partners
+      .map((row, index) => k1FromUnknown(row, session.entityType, index))
+      .filter((row) => row !== null);
+  }
+  if (body.form990 !== undefined) session.form990 = form990FromUnknown(body.form990) ?? null;
+  if (body.form1041 !== undefined) session.form1041 = form1041FromUnknown(body.form1041) ?? null;
+}
+
 /** Replaces accounts from the hand-entry / mapping grid. */
 export function applyWorkspaceAccounts(session: WorkspaceSession, body: WorkspacePatch): void {
   applyWorkspaceHeader(session, body);
   const rows = body.accounts;
   if (!Array.isArray(rows)) fail("INVALID_INPUT", "Account list is required");
-  session.accounts = rows.map((row, index) => accountFromUnknown(row, index));
+  session.accounts = withoutBlankAccounts(rows.map((row, index) => accountFromUnknown(row, index)));
+  applyWorkspaceExtras(session, body);
   session.source = session.source === "none" ? "hand" : session.source;
   session.document = null;
 }
@@ -102,6 +152,10 @@ export function ensureWorkspaceDocument(session: WorkspaceSession): void {
     taxYear: session.taxYear,
     entityType: session.entityType,
     accounts: session.accounts,
+    dispositions: session.dispositions,
+    k1Summaries: session.k1Partners,
+    ...(session.form990 !== null ? { form990: session.form990 } : {}),
+    ...(session.form1041 !== null ? { form1041: session.form1041 } : {}),
   });
 }
 
@@ -126,9 +180,15 @@ export function workspaceSnapshot(session: WorkspaceSession): Record<string, unk
     entityType: session.entityType,
     source: session.source,
     accounts: session.accounts,
+    dispositions: session.dispositions,
+    k1Partners: session.k1Partners,
+    form990: session.form990,
+    form1041: session.form1041,
+    schedules: session.document === null ? [] : buildScheduleSummary(session.document, session.entityType),
     taxonomy,
     problems: review,
     formats,
+    k1Ready: session.k1Partners.length > 0,
     ready: session.document !== null && review.every((item) => item.severity !== "error"),
     lastFileName: session.lastFileName,
   };

@@ -42,7 +42,24 @@ describe("Tax Export workspace UI", () => {
     expect(html).toContain("Review problems");
     expect(html).toContain("Choose a tax category");
     expect(html).toContain("sovereign-theme");
+    expect(html).toContain("Asset");
+    expect(html).toContain("Remove");
+    expect(html).toContain("debitTotal");
+    expect(html).toContain("Capital sales (Form 8949)");
+    expect(html).toContain("Schedule K-1 partners");
+    expect(html).toContain("Form 990 completeness");
+    expect(html).toContain("Form 1041 completeness");
+    expect(html).toContain("Client or business name");
     expect(html).not.toContain("Show tax categories");
+    expect(html).not.toContain("Tax Exchange Format (TXF)");
+    const state = await (await fetch("http://127.0.0.1:" + String(handle.port) + "/api/state")).json() as {
+      workspace: { entityName: string };
+    };
+    expect(state.workspace.entityName).toBe("");
+    expect((await fetch("http://127.0.0.1:" + String(handle.port) + "/missing")).status).toBe(404);
+    expect((await fetch("http://127.0.0.1:" + String(handle.port) + "/api/unknown", { method: "POST" })).status).toBe(404);
+    const blocked = await fetch("http://127.0.0.1:" + String(handle.port) + "/api/k1-export", { method: "POST" });
+    expect(blocked.status).toBe(400);
   });
 
   it("imports a trial balance, reviews it, and downloads a Drake CSV", async () => {
@@ -174,5 +191,181 @@ describe("Tax Export workspace UI", () => {
     const download = await fetch(base + "/download");
     expect(download.ok).toBe(true);
     expect((await download.arrayBuffer()).byteLength).toBeGreaterThan(20);
+  });
+
+  it("ignores a blank hand-entered row and accepts comma-formatted amounts", async () => {
+    const handle = await start();
+    const base = "http://127.0.0.1:" + String(handle.port);
+    const review = await fetch(base + "/api/review", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        entityName: "Bayou Client LLC",
+        taxYear: 2026,
+        entityType: "1065",
+        accounts: [
+          { accountNumber: "1000", accountName: "Cash", accountClass: "A", debit: "11,000.00", credit: "0", category: "balance_sheet.cash" },
+          { accountNumber: "3000", accountName: "Capital", accountClass: "E", debit: "0", credit: "7,000.00", category: "balance_sheet.equity" },
+          { accountNumber: "4000", accountName: "Sales", accountClass: "R", debit: "0", credit: "5,000.00", category: "income_statement.revenue" },
+          { accountNumber: "6000", accountName: "Rent", accountClass: "X", debit: "1,000.00", credit: "0", category: "expense.rent" },
+          { accountNumber: "", accountName: "", accountClass: "X", debit: "0.00", credit: "0.00", category: "" },
+        ],
+      }),
+    });
+    const body = await review.json() as {
+      ok: boolean;
+      workspace: { ready: boolean; schedules: Array<{ schedule: string }>; problems: Array<{ message: string }> };
+    };
+    expect(body.ok).toBe(true);
+    expect(body.workspace.ready).toBe(true);
+    expect(body.workspace.problems).toEqual([]);
+    expect(body.workspace.schedules.map((row) => row.schedule)).toEqual([
+      "L", "L", "L", "M-1", "M-1", "M-1", "M-1", "M-2", "M-2", "M-2", "M-2", "M-2",
+    ]);
+  });
+
+  it("exports Form 8949 after a capital sale is entered", async () => {
+    const handle = await start();
+    const base = "http://127.0.0.1:" + String(handle.port);
+    const review = await fetch(base + "/api/review", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        entityName: "Bayou Client LLC",
+        taxYear: 2026,
+        entityType: "1065",
+        accounts: [
+          { accountNumber: "1000", accountName: "Cash", accountClass: "A", debit: "5000.00", credit: "0", category: "balance_sheet.cash" },
+          { accountNumber: "3000", accountName: "Capital", accountClass: "E", debit: "0", credit: "2000.00", category: "balance_sheet.equity" },
+          { accountNumber: "4000", accountName: "Sales", accountClass: "R", debit: "0", credit: "4000.00", category: "income_statement.revenue" },
+          { accountNumber: "6000", accountName: "Rent", accountClass: "X", debit: "1000.00", credit: "0", category: "expense.rent" },
+        ],
+        dispositions: [{
+          description: "100 shares of Example Corp",
+          dateAcquired: "2025-01-15",
+          dateSold: "2026-06-01",
+          term: "long-term",
+          proceeds: "2500.00",
+          costBasis: "1800.00",
+        }],
+      }),
+    });
+    const reviewed = await review.json() as { ok: boolean; workspace: { formats: Array<{ format: string; software: string; fileType: string }> } };
+    expect(reviewed.ok).toBe(true);
+    expect(reviewed.workspace.formats.some((item) => item.format === "form8949-csv")).toBe(true);
+    expect(reviewed.workspace.formats.find((item) => item.format === "txf")?.software).toBe("Tax Exchange Format");
+    const exported = await fetch(base + "/api/export", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ format: "form8949-csv" }),
+    });
+    expect(exported.ok).toBe(true);
+    const download = await fetch(base + "/download");
+    expect(await download.text()).toContain("100 shares of Example Corp");
+  });
+
+  it("imports a K-1 package and downloads a K-1 CSV from partner rows", async () => {
+    const handle = await start();
+    const base = "http://127.0.0.1:" + String(handle.port);
+    const imported = await fetch(base + "/api/import?name=partners.csv", {
+      method: "POST",
+      body: [
+        "formType,entityName,taxYear,recipientName,tinLast4,ownershipPercent,profitPercent,lossPercent,capitalPercent,boxCode,amountCents",
+        "1065,Bayou Partners LLC,2026,__SCHEDULE_K__,,100.00,,,,1,200000",
+        "1065,Bayou Partners LLC,2026,Alice Partner,1111,100.00,100.00,100.00,100.00,1,200000",
+      ].join("\n"),
+    });
+    expect(imported.ok).toBe(true);
+    const importedBody = await imported.json() as { workspace: { k1Partners: Array<{ recipientName: string }>; entityName: string } };
+    expect(importedBody.workspace.k1Partners[0]?.recipientName).toBe("Alice Partner");
+    expect(importedBody.workspace.entityName).toBe("Bayou Partners LLC");
+    const exported = await fetch(base + "/api/k1-export", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        entityName: "Bayou Partners LLC",
+        taxYear: 2026,
+        entityType: "1065",
+        accounts: [],
+        k1Partners: [{ recipientName: "Alice Partner", ownershipPercent: "100.00", ordinaryIncome: "2000.00" }],
+      }),
+    });
+    expect(exported.ok).toBe(true);
+    const download = await fetch(base + "/download");
+    expect(await download.text()).toContain("Alice Partner");
+  });
+
+  it("reviews Schedule E, Schedule F, Form 1041, and Form 990 returns from the workspace", async () => {
+    const handle = await start();
+    const base = "http://127.0.0.1:" + String(handle.port);
+    const cases = [
+      {
+        entityType: "1040-sch-e",
+        accounts: [
+          { accountNumber: "1000", accountName: "Cash", accountClass: "A", debit: "3000.00", credit: "0", category: "balance_sheet.assets" },
+          { accountNumber: "3000", accountName: "Equity", accountClass: "E", debit: "0", credit: "1000.00", category: "balance_sheet.equity" },
+          { accountNumber: "4000", accountName: "Rents", accountClass: "R", debit: "0", credit: "3000.00", category: "income.rents" },
+          { accountNumber: "6000", accountName: "Repairs", accountClass: "X", debit: "1000.00", credit: "0", category: "expense.repairs" },
+        ],
+      },
+      {
+        entityType: "1040-sch-f",
+        accounts: [
+          { accountNumber: "1000", accountName: "Cash", accountClass: "A", debit: "3000.00", credit: "0", category: "balance_sheet.assets" },
+          { accountNumber: "3000", accountName: "Equity", accountClass: "E", debit: "0", credit: "1000.00", category: "balance_sheet.equity" },
+          { accountNumber: "4000", accountName: "Raised sales", accountClass: "R", debit: "0", credit: "3000.00", category: "income.raised" },
+          { accountNumber: "6000", accountName: "Feed", accountClass: "X", debit: "1000.00", credit: "0", category: "expense.feed" },
+        ],
+      },
+      {
+        entityType: "1041",
+        accounts: [
+          { accountNumber: "1000", accountName: "Cash", accountClass: "A", debit: "3000.00", credit: "0", category: "balance_sheet.assets" },
+          { accountNumber: "3000", accountName: "Corpus", accountClass: "E", debit: "0", credit: "1000.00", category: "balance_sheet.equity" },
+          { accountNumber: "4000", accountName: "Interest", accountClass: "R", debit: "0", credit: "3000.00", category: "income.interest" },
+          { accountNumber: "6000", accountName: "Fiduciary fees", accountClass: "X", debit: "1000.00", credit: "0", category: "expense.fiduciary_fees" },
+        ],
+        form1041: { entityKind: "estate", adjustedTotalIncome: "2000.00" },
+      },
+      {
+        entityType: "990",
+        accounts: [
+          { accountNumber: "1000", accountName: "Cash", accountClass: "A", debit: "3000.00", credit: "0", category: "balance_sheet.assets" },
+          { accountNumber: "3000", accountName: "Net assets", accountClass: "E", debit: "0", credit: "1000.00", category: "balance_sheet.equity" },
+          { accountNumber: "4000", accountName: "Contributions", accountClass: "R", debit: "0", credit: "3000.00", category: "income.contributions" },
+          { accountNumber: "6000", accountName: "Program", accountClass: "X", debit: "1000.00", credit: "0", category: "expense.program_services" },
+        ],
+        form990: {
+          programServices: "700.00",
+          managementGeneral: "200.00",
+          fundraising: "100.00",
+          netAssetsWithoutDonorRestrictions: "800.00",
+          netAssetsWithDonorRestrictions: "200.00",
+        },
+      },
+    ];
+    for (const item of cases) {
+      const review = await fetch(base + "/api/review", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          entityName: "Bayou Client",
+          taxYear: 2026,
+          entityType: item.entityType,
+          accounts: item.accounts,
+          ...(item.form990 !== undefined ? { form990: item.form990 } : {}),
+          ...(item.form1041 !== undefined ? { form1041: item.form1041 } : {}),
+        }),
+      });
+      const body = await review.json() as { ok: boolean; error?: string; workspace: { ready: boolean; formats: Array<{ format: string }> } };
+      expect(body.ok, item.entityType + " " + (body.error ?? "")).toBe(true);
+      expect(body.workspace.ready).toBe(true);
+      const exported = await fetch(base + "/api/export", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ format: "drake-csv" }),
+      });
+      expect(exported.ok).toBe(true);
+    }
   });
 });

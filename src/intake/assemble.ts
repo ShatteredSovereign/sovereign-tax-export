@@ -5,7 +5,11 @@ import { fail } from "../errors.js";
 import { formatCents } from "../sanitize.js";
 import type {
   AccountClass,
+  CapitalDisposition,
   EntityType,
+  Form1041Completeness,
+  Form990Completeness,
+  ScheduleK1Summary,
   TaxCategoryRollup,
   TaxSummaryAccountLine,
   TaxSummaryJson,
@@ -13,6 +17,7 @@ import type {
 } from "../types.js";
 import { TAX_SUMMARY_SCHEMA_VERSION } from "../types.js";
 import { normalSideFor, type IntakeAccount } from "./accounts.js";
+import { withoutBlankAccounts } from "./blank-row.js";
 
 /** Header fields collected on the workspace before export. */
 export interface AssembleInput {
@@ -20,6 +25,10 @@ export interface AssembleInput {
   readonly taxYear: TaxYear;
   readonly entityType: EntityType;
   readonly accounts: readonly IntakeAccount[];
+  readonly dispositions?: readonly CapitalDisposition[];
+  readonly k1Summaries?: readonly ScheduleK1Summary[];
+  readonly form990?: Form990Completeness;
+  readonly form1041?: Form1041Completeness;
 }
 
 function netBalance(debit: bigint, credit: bigint, accountClass: AccountClass): bigint {
@@ -75,14 +84,25 @@ function classTotal(accounts: readonly IntakeAccount[], accountClass: AccountCla
   return total;
 }
 
+function attachExtras(doc: TaxSummaryJson, input: AssembleInput): TaxSummaryJson {
+  return {
+    ...doc,
+    ...(input.dispositions !== undefined && input.dispositions.length > 0 ? { dispositions: input.dispositions } : {}),
+    ...(input.k1Summaries !== undefined && input.k1Summaries.length > 0 ? { k1Summaries: input.k1Summaries } : {}),
+    ...(input.form990 !== undefined ? { form990: input.form990 } : {}),
+    ...(input.form1041 !== undefined ? { form1041: input.form1041 } : {}),
+  };
+}
+
 /** Assembles a balanced TaxSummaryJson from mapped accounts. Does not seal the document. */
 export function assembleTaxSummary(input: AssembleInput): TaxSummaryJson {
   if (input.entityName.trim().length === 0) fail("INVALID_INPUT", "Enter the business name");
-  if (input.accounts.length === 0) fail("INVALID_INPUT", "Add at least one account");
+  const accounts = withoutBlankAccounts(input.accounts);
+  if (accounts.length === 0) fail("INVALID_INPUT", "Add at least one account");
   const groups = new Map<string, TaxSummaryAccountLine[]>();
   let totalDebit = 0n;
   let totalCredit = 0n;
-  for (const account of input.accounts) {
+  for (const account of accounts) {
     if (account.category.trim().length === 0) {
       fail("INVALID_INPUT", "Map every account to a tax category before export");
     }
@@ -93,11 +113,11 @@ export function assembleTaxSummary(input: AssembleInput): TaxSummaryJson {
     list.push(line);
     groups.set(account.category, list);
   }
-  const revenue = classTotal(input.accounts, "R");
-  const expense = classTotal(input.accounts, "X");
+  const revenue = classTotal(accounts, "R");
+  const expense = classTotal(accounts, "X");
   const netIncome = revenue - expense;
   const year = String(input.taxYear);
-  return {
+  return attachExtras({
     schemaVersion: TAX_SUMMARY_SCHEMA_VERSION,
     entity: { name: input.entityName.trim(), entityType: input.entityType },
     taxYear: input.taxYear,
@@ -107,9 +127,9 @@ export function assembleTaxSummary(input: AssembleInput): TaxSummaryJson {
     totals: {
       totalDebitCents: totalDebit.toString(),
       totalCreditCents: totalCredit.toString(),
-      totalAssetsCents: classTotal(input.accounts, "A").toString(),
-      totalLiabilitiesCents: classTotal(input.accounts, "L").toString(),
-      totalEquityCents: classTotal(input.accounts, "E").toString(),
+      totalAssetsCents: classTotal(accounts, "A").toString(),
+      totalLiabilitiesCents: classTotal(accounts, "L").toString(),
+      totalEquityCents: classTotal(accounts, "E").toString(),
       totalRevenueCents: revenue.toString(),
       totalExpenseCents: expense.toString(),
       netIncomeCents: netIncome.toString(),
@@ -117,5 +137,5 @@ export function assembleTaxSummary(input: AssembleInput): TaxSummaryJson {
     },
     rollups: [...groups.entries()].map(([category, lines]) => rollupFrom(category, lines)),
     ajeSummary: { count: 0, totalDebitCents: "0", totalCreditCents: "0", entries: [] },
-  };
+  }, input);
 }

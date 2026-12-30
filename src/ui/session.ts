@@ -2,7 +2,16 @@
  * In-memory CPA workspace session: imported accounts, mappings, and last export.
  */
 import type { IntakeAccount } from "../intake/accounts.js";
-import type { EntityType, TaxExportFormat, TaxSummaryJson, TaxYear } from "../types.js";
+import type {
+  CapitalDisposition,
+  EntityType,
+  Form1041Completeness,
+  Form990Completeness,
+  ScheduleK1Summary,
+  TaxExportFormat,
+  TaxSummaryJson,
+  TaxYear,
+} from "../types.js";
 
 /** Mutable workspace state for one loopback UI process. */
 export interface WorkspaceSession {
@@ -11,6 +20,10 @@ export interface WorkspaceSession {
   entityType: EntityType;
   source: "none" | "trial-balance" | "transactions" | "hand" | "summary";
   accounts: IntakeAccount[];
+  dispositions: CapitalDisposition[];
+  k1Partners: ScheduleK1Summary[];
+  form990: Form990Completeness | null;
+  form1041: Form1041Completeness | null;
   document: TaxSummaryJson | null;
   lastFormat: TaxExportFormat | null;
   lastFileName: string | null;
@@ -25,6 +38,10 @@ export function createWorkspaceSession(): WorkspaceSession {
     entityType: "1065",
     source: "none",
     accounts: [],
+    dispositions: [],
+    k1Partners: [],
+    form990: null,
+    form1041: null,
     document: null,
     lastFormat: null,
     lastFileName: null,

@@ -8,6 +8,7 @@ import type { EntityType, TaxExportFormat, TaxSummaryJson, TaxYear } from "../ty
 import { validateTaxSummary } from "../validate.js";
 import { verifyBalanceSheetInvariant } from "../gate.js";
 import type { IntakeAccount } from "./accounts.js";
+import { filledAccountCount, withoutBlankAccounts } from "./blank-row.js";
 
 /** One review finding shown on the workspace. */
 export interface ReviewProblem {
@@ -27,13 +28,14 @@ function pushImbalance(problems: ReviewProblem[], debit: bigint, credit: bigint)
 /** Reviews mapped accounts before a TaxSummaryJson exists. */
 export function reviewIntakeAccounts(accounts: readonly IntakeAccount[]): readonly ReviewProblem[] {
   const problems: ReviewProblem[] = [];
-  if (accounts.length === 0) {
+  const rows = withoutBlankAccounts(accounts);
+  if (filledAccountCount(accounts) === 0) {
     problems.push({ severity: "error", message: "Add accounts from a spreadsheet or by hand." });
     return problems;
   }
   let debit = 0n;
   let credit = 0n;
-  for (const account of accounts) {
+  for (const account of rows) {
     debit += BigInt(account.debitCents);
     credit += BigInt(account.creditCents);
     if (account.category.trim().length === 0) {

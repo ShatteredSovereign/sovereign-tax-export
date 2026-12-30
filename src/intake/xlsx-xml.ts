@@ -12,7 +12,13 @@ function decodeXml(text: string): string {
 }
 
 function stripTags(xml: string): string {
-  return decodeXml(xml.replace(/<[^>]+>/g, ""));
+  let current = xml.replace(/<!--[\s\S]*?-->/g, "");
+  for (;;) {
+    const next = current.replace(/<[^>]*>/g, "");
+    if (next === current) break;
+    current = next;
+  }
+  return decodeXml(current);
 }
 
 /** Extracts shared string table values from xl/sharedStrings.xml. */

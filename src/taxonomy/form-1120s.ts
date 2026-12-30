@@ -2,6 +2,7 @@
  * Versioned IRS Form 1120-S (S-Corporation) tax-line taxonomy for 2025 and 2026
  * covering Page 1 Income/Deductions and Schedule L Balance Sheet.
  */
+import { scheduleMSpecs } from "./schedule-m.js";
 import { buildTaxonomyTable, type TaxLineMapping } from "./types.js";
 
 const FORM_1120S_TABLE: readonly TaxLineMapping[] = buildTaxonomyTable([
@@ -26,6 +27,7 @@ const FORM_1120S_TABLE: readonly TaxLineMapping[] = buildTaxonomyTable([
   ["balance_sheet.accounts_payable", "L", "1120-S Sch L", "Line 16", "Accounts payable", "466", "1120S-L16", "1120S.L16", "SL.16", "1120S-L16", "TA-1120S-L16"],
   ["balance_sheet.liabilities", "L", "1120-S Sch L", "Line 18", "Other current liabilities", "468", "1120S-L18", "1120S.L18", "SL.18", "1120S-L18", "TA-1120S-L18"],
   ["balance_sheet.equity", "E", "1120-S Sch L", "Line 24", "Retained earnings / shareholders equity", "474", "1120S-L24", "1120S.L24", "SL.24", "1120S-L24", "TA-1120S-L24"],
+  ...scheduleMSpecs("1120-S"),
 ]);
 
 /** Returns the Form 1120-S taxonomy table for 2025 or 2026. */

@@ -2,6 +2,7 @@
  * Versioned IRS Form 1065 (Partnership) tax-line taxonomy for 2025 and 2026
  * covering Page 1 Income/Deductions, Guaranteed Payments, and Schedule L Balance Sheet.
  */
+import { scheduleMSpecs } from "./schedule-m.js";
 import { buildTaxonomyTable, type TaxLineMapping } from "./types.js";
 
 const FORM_1065_TABLE: readonly TaxLineMapping[] = buildTaxonomyTable([
@@ -23,6 +24,7 @@ const FORM_1065_TABLE: readonly TaxLineMapping[] = buildTaxonomyTable([
   ["balance_sheet.assets", "A", "1065 Sch L", "Line 13", "Other assets", "563", "1065-L13", "1065.L13", "PL.13", "1065-L13", "TA-1065-L13"],
   ["balance_sheet.liabilities", "L", "1065 Sch L", "Line 17", "Other current liabilities", "567", "1065-L17", "1065.L17", "PL.17", "1065-L17", "TA-1065-L17"],
   ["balance_sheet.equity", "E", "1065 Sch L", "Line 21", "Partners capital accounts", "571", "1065-L21", "1065.L21", "PL.21", "1065-L21", "TA-1065-L21"],
+  ...scheduleMSpecs("1065"),
 ]);
 
 /** Returns the Form 1065 taxonomy table for 2025 or 2026. */

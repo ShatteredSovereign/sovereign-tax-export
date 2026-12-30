@@ -9,6 +9,8 @@ export { parseTrialBalanceTable } from "./trial-balance.js";
 export { parseTransactionTable } from "./transactions.js";
 export { suggestAccountCategories } from "./suggest-map.js";
 export { assembleTaxSummary, type AssembleInput } from "./assemble.js";
+export { filledAccountCount, isBlankAccount, withoutBlankAccounts } from "./blank-row.js";
+export { buildScheduleSummary, returnUsesCapitalSchedules, type ScheduleLine } from "./schedules.js";
 export { reviewIntakeAccounts, reviewTaxSummary, type ReviewProblem } from "./review.js";
 export { listWorkingFormats, formatLabel, type AvailableFormat } from "./available-formats.js";
 export {

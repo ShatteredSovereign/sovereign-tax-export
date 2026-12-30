@@ -19,7 +19,7 @@ export interface AvailableFormat {
 }
 
 const FORMAT_LABELS: ReadonlyMap<TaxExportFormat, AvailableFormat> = new Map([
-  ["txf", { format: "txf", software: "Tax Exchange Format (TXF)", fileType: "TXF file", use: "Transfer tax amounts to compatible tax software" }],
+  ["txf", { format: "txf", software: "Tax Exchange Format", fileType: "TXF file", use: "Transfer tax amounts to compatible tax software" }],
   ["ultratax-csv", { format: "ultratax-csv", software: "UltraTax", fileType: "CSV spreadsheet", use: "Import amounts into UltraTax" }],
   ["ultratax-xlsx", { format: "ultratax-xlsx", software: "UltraTax", fileType: "Excel workbook", use: "Import amounts into UltraTax" }],
   ["cch-csv", { format: "cch-csv", software: "CCH", fileType: "CSV spreadsheet", use: "Import amounts into CCH" }],

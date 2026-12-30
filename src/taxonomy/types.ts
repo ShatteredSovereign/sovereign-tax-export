@@ -65,9 +65,11 @@ export type TaxLineSpec = readonly [
   proConnectCode?: string,
 ];
 
-/** True for intentional 1040 Schedule memo IRS lines that TXF v042 is not expected to carry. */
+/** True for intentional memo IRS lines that TXF v042 is not expected to carry. */
 export function isMemoOnlyIrsLine(irsForm: string, irsLine: string, txfRef: number): boolean {
-  return txfRef === 0 && irsForm.startsWith("1040 Sch ") && irsLine.startsWith("Memo-");
+  if (txfRef !== 0) return false;
+  if (irsForm.startsWith("1040 Sch ") && irsLine.startsWith("Memo-")) return true;
+  return irsForm.includes("Sch M-1") || irsForm.includes("Sch M-2");
 }
 
 /** Builds a readonly array of TaxLineMapping entries from compact tuple definitions. */
