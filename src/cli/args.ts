@@ -166,6 +166,31 @@ function parseTaxonomyCommand(tokens: readonly string[]): ParsedCommand {
   };
 }
 
+const UI_ALLOWED_FLAGS: ReadonlySet<string> = new Set(["--port", "--data", "--no-open", "--help", "-h"]);
+
+const MAX_TCP_PORT = 65535;
+
+function parseUiPort(raw: string | undefined): number {
+  if (raw === undefined) return 0;
+  const port = Number(raw);
+  if (!Number.isInteger(port) || port < 0 || port > MAX_TCP_PORT) {
+    fail("CLI_USAGE_ERROR", "--port must be an integer between 0 and " + String(MAX_TCP_PORT));
+  }
+  return port;
+}
+
+function parseUiCommand(tokens: readonly string[]): ParsedCommand {
+  const bag = parseFlags(tokens);
+  assertKnownFlags(bag.flags, UI_ALLOWED_FLAGS, "ui");
+  assertPositionalBudget(bag.positionals, "ui", 0);
+  const dataDir = getStr(bag.flags, "--data");
+  return {
+    kind: "ui",
+    port: parseUiPort(getStr(bag.flags, "--port")),
+    ...(dataDir !== undefined ? { dataDir } : {}),
+  };
+}
+
 function parseFeedbackCommand(tokens: readonly string[]): ParsedCommand {
   const bag = parseFlags(tokens);
   assertKnownFlags(bag.flags, FEEDBACK_ALLOWED_FLAGS, "feedback");
@@ -191,6 +216,7 @@ const SUBCOMMAND_PARSERS: ReadonlyMap<string, (rest: readonly string[]) => Parse
   ["whats-new", (rest) => parseWithHelp<ParsedCommand>(rest, parseWhatsNewCommand, HELP_COMMAND)],
   ["update", (rest) => parseWithHelp<ParsedCommand>(rest, (tokens) => parseUpdateCommand("update", tokens), HELP_COMMAND)],
   ["feedback", (rest) => parseWithHelp(rest, parseFeedbackCommand, HELP_COMMAND)],
+  ["ui", (rest) => parseWithHelp(rest, parseUiCommand, HELP_COMMAND)],
 ]);
 
 function parseSubcommand(name: string, rest: readonly string[]): ParsedCommand {

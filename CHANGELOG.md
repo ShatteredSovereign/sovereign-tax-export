@@ -7,6 +7,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Features
+- Loopback CPA workspace (`sovereign-tax-export ui`) that imports a trial balance or transactions from CSV or Excel, accepts hand-entered dollar amounts, maps accounts to tax categories, reviews problems, and downloads a real export in each format that can produce a file.
+- Spreadsheet intake with exact dollar-to-cent parsing, transaction rollup, category suggestions, and fail-closed ZIP/XLSX limits.
 - Structured Keep a Changelog sections (`Features`, `Bug fixes`, `Tax-law updates`) with a deterministic parser/aggregator that merges every release from `currentVersion` exclusive through `targetVersion` inclusive.
 - Strictly user-initiated offline `check-update [--from <ver>] [--to <ver>] [--json] [--changelog <path>]` that reads local or packaged `CHANGELOG.md` and prints the aggregated multi-version delta. No network calls.
 - Dismissible first-launch `whats-new [--dismiss] [--state <path>] [--json]` state that records the last dismissed version locally, shows unseen multi-version notes until dismissed, and stays silent after dismiss for that version.

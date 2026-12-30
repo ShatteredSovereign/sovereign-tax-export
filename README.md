@@ -46,6 +46,14 @@ npm run build
 npm link   # puts the sovereign-tax-export command on your PATH for local evaluation
 ```
 
+## CPA workspace
+
+```bash
+sovereign-tax-export ui --port 8765 --no-open
+```
+
+The workspace stays on `127.0.0.1`. Import a trial balance or transaction spreadsheet (CSV or Excel), or type amounts in dollars. Map each account to a tax category, review problems, then download only the formats that can produce a file for that return. Form 8949 appears only when capital-asset sales are present. TXF is omitted for Form 1041 and Form 990 because TXF v042 has no reference numbers for those returns.
+
 ## CLI Usage
 
 ```bash

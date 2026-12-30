@@ -16,6 +16,7 @@ const VALUE_FLAGS: ReadonlySet<string> = new Set([
   "--tax-year", "--entity-type", "--term", "--export-date", "--note",
   "--k1", "--k1-format", "--input-format",
   "--from", "--to", "--changelog", "--state",
+  "--port", "--data",
 ]);
 
 const HELP_TOKENS: ReadonlySet<string> = new Set(["--help", "-h", "help"]);
