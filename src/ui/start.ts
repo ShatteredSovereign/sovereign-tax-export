@@ -39,6 +39,16 @@ function listenPort(server: Server, port: number): Promise<number> {
   });
 }
 
+let activeHandle: TaxExportUiHandle | null = null;
+
+/** Closes the workspace started by the CLI, if one is still running. */
+export async function closeActiveTaxExportUi(): Promise<void> {
+  if (activeHandle === null) return;
+  const handle = activeHandle;
+  activeHandle = null;
+  await handle.close();
+}
+
 /** Binds the workspace to 127.0.0.1. Port 0 chooses an ephemeral port. */
 export async function startTaxExportUi(options: { readonly port?: number } = {}): Promise<TaxExportUiHandle> {
   const session = createWorkspaceSession();
@@ -46,7 +56,7 @@ export async function startTaxExportUi(options: { readonly port?: number } = {})
     void handleWorkspaceRequest(req, res, session);
   });
   const port = await listenPort(server, resolveWorkspacePort(options.port));
-  return {
+  const handle: TaxExportUiHandle = {
     port,
     session,
     close: () =>
@@ -54,4 +64,6 @@ export async function startTaxExportUi(options: { readonly port?: number } = {})
         server.close((err) => (err ? reject(err) : resolve()));
       }),
   };
+  activeHandle = handle;
+  return handle;
 }

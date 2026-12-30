@@ -7,10 +7,8 @@ import type { TaxSummaryJson } from "../types.js";
 import { validateTaxSummary } from "../validate.js";
 import type { IntakeAccount } from "./accounts.js";
 import { parseCsvTable, type SheetTable } from "./csv-table.js";
-import { looksLikeTransactions, mapSheetHeaders } from "./headers.js";
 import { MAX_SHEET_BYTES, assertByteCap } from "./limits.js";
-import { parseTransactionTable } from "./transactions.js";
-import { parseTrialBalanceTable } from "./trial-balance.js";
+import { accountsFromSheet } from "./trial-balance.js";
 import { parseXlsxTable } from "./xlsx-read.js";
 
 /** Result of reading an uploaded file. */
@@ -32,11 +30,8 @@ function loadJsonSummary(bytes: Uint8Array): TaxSummaryJson {
 }
 
 function accountsFromTable(table: SheetTable): LoadedSheet {
-  const columns = mapSheetHeaders(table.headers);
-  if (looksLikeTransactions(columns)) {
-    return { kind: "accounts", source: "transactions", accounts: parseTransactionTable(table) };
-  }
-  return { kind: "accounts", source: "trial-balance", accounts: parseTrialBalanceTable(table) };
+  const parsed = accountsFromSheet(table);
+  return { kind: "accounts", source: parsed.source, accounts: parsed.accounts };
 }
 
 /** Detects file type from the name and magic bytes, then parses it. */

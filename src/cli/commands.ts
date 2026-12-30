@@ -11,11 +11,10 @@ import { getTaxonomy, getTaxYearMetadata } from "../taxonomy/index.js";
 import { PACKAGE_VERSION, type TaxSummaryJson } from "../types.js";
 import { validateTaxSummary } from "../validate.js";
 import type { ParsedCommand } from "./args.js";
-import { executeExpansionCommand } from "./expansion-commands.js";
+import { executeExpansionCommand, executeUiCommand } from "./expansion-commands.js";
 import { formatFeedbackOutput, formatHelpText, isInteractiveCli, type CliIo } from "./help.js";
 import { formatPreviewJson, formatPreviewText } from "./preview.js";
 import { executeCheckUpdateNotes, executeUpdateCommand, executeWhatsNew } from "./notes-commands.js";
-import { startTaxExportUi } from "../ui/start.js";
 
 function buildExportJsonSummary(
   gated: GatedExportResult,
@@ -195,15 +194,6 @@ async function handleUpdate(
   return executeUpdateCommand({ apply: true, dryRun: cmd.dryRun, json: cmd.json }, io);
 }
 
-async function handleUi(
-  cmd: Extract<ParsedCommand, { kind: "ui" }>,
-  io: CliIo,
-): Promise<number> {
-  const handle = await startTaxExportUi({ port: cmd.port });
-  io.writeStdout("Tax Export workspace http://127.0.0.1:" + String(handle.port) + "/\n");
-  return 0;
-}
-
 function executeSyncMetaCommand(
   cmd: Extract<ParsedCommand, { kind: "help" | "version" | "feedback" }>,
   io: CliIo,
@@ -257,7 +247,7 @@ export async function executeCommand(cmd: ParsedCommand, io: CliIo): Promise<num
 }
 
 async function dispatchRemaining(cmd: ParsedCommand, io: CliIo): Promise<number> {
-  if (cmd.kind === "ui") return handleUi(cmd, io);
+  if (cmd.kind === "ui") return executeUiCommand(cmd, io);
   if (isExpansionCommand(cmd)) return executeExpansionCommand(cmd, io);
   if (isNotesCommand(cmd)) return executeNotesCommand(cmd, io);
   if (cmd.kind === "update") return handleUpdate(cmd, io);

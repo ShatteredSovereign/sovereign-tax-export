@@ -24,6 +24,18 @@ function toBytes(content: string | Uint8Array): Uint8Array {
   return typeof content === "string" ? new TextEncoder().encode(content) : content;
 }
 
+/** Builds a download name that keeps one file extension. */
+export function workspaceExportFileName(
+  taxYear: number,
+  entityType: string,
+  format: string,
+  extension: string,
+): string {
+  const ext = extension.startsWith(".") ? extension : "." + extension;
+  const stem = String(taxYear) + "-" + entityType + "-" + format;
+  return stem.toLowerCase().endsWith(ext.toLowerCase()) ? stem : stem + ext;
+}
+
 /** Runs the existing gated engine and stores the artifact on the session. */
 export function produceWorkspaceExport(session: WorkspaceSession, format: TaxExportFormat): ProducedExport {
   const doc = session.document;
@@ -39,7 +51,7 @@ export function produceWorkspaceExport(session: WorkspaceSession, format: TaxExp
     allowUnsealed: true,
     attestation: { attestedBy: "Tax Export workspace", attestedRole: "preparer", disclaimerAccepted: true },
   });
-  const fileName = String(session.taxYear) + "-" + session.entityType + "-" + format + gated.result.extension;
+  const fileName = workspaceExportFileName(session.taxYear, session.entityType, format, gated.result.extension);
   const bytes = toBytes(gated.result.content);
   session.lastFormat = format;
   session.lastFileName = fileName;

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { startTaxExportUi, type TaxExportUiHandle } from "../src/index.js";
+import { workspaceExportFileName } from "../src/ui/export-file.js";
 
 const TB_CSV = [
   "Account Number,Account Name,Debit,Credit",
@@ -27,12 +28,20 @@ async function start(): Promise<TaxExportUiHandle> {
 }
 
 describe("Tax Export workspace UI", () => {
+  it("keeps a single extension on download file names", () => {
+    expect(workspaceExportFileName(2026, "1065", "drake-csv", ".csv")).toBe("2026-1065-drake-csv.csv");
+    expect(workspaceExportFileName(2026, "1065", "txf", ".txf")).toBe("2026-1065-txf.txf");
+    expect(workspaceExportFileName(2026, "1065", "ultratax-xlsx", "xlsx")).toBe("2026-1065-ultratax-xlsx.xlsx");
+  });
+
   it("serves an import workspace instead of category-only controls", async () => {
     const handle = await start();
     const html = await (await fetch("http://127.0.0.1:" + String(handle.port) + "/")).text();
     expect(html).toContain("Bring in a trial balance");
     expect(html).toContain("Add account by hand");
     expect(html).toContain("Review problems");
+    expect(html).toContain("Choose a tax category");
+    expect(html).toContain("sovereign-theme");
     expect(html).not.toContain("Show tax categories");
   });
 
@@ -66,10 +75,49 @@ describe("Tax Export workspace UI", () => {
       body: JSON.stringify({ format: "drake-csv" }),
     });
     expect(exported.ok).toBe(true);
+    const exportedBody = await exported.json() as { fileName: string };
+    expect(exportedBody.fileName).toBe("2026-1065-drake-csv.csv");
     const download = await fetch(base + "/download");
-    expect(download.headers.get("content-disposition")).toMatch(/attachment/);
+    expect(download.headers.get("content-disposition")).toMatch(/attachment; filename="2026-1065-drake-csv.csv"/);
     const text = await download.text();
     expect(text).toContain("Operating Cash");
+  });
+
+  it("downloads every format the engine can produce for a mapped partnership return", async () => {
+    const handle = await start();
+    const base = "http://127.0.0.1:" + String(handle.port);
+    const imported = await fetch(base + "/api/import?name=tb.csv", { method: "POST", body: TB_CSV });
+    const mapped = await imported.json() as { workspace: { accounts: Array<Record<string, string>> } };
+    const review = await fetch(base + "/api/review", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        entityName: "Pelican Bayou CPAs LLP",
+        taxYear: 2026,
+        entityType: "1065",
+        accounts: mapped.workspace.accounts.map((row) => ({
+          ...row,
+          debit: (Number(row["debitCents"]) / 100).toFixed(2),
+          credit: (Number(row["creditCents"]) / 100).toFixed(2),
+        })),
+      }),
+    });
+    const reviewed = await review.json() as { workspace: { formats: Array<{ format: string }> } };
+    expect(reviewed.workspace.formats.map((item) => item.format)).toEqual([
+      "txf", "ultratax-csv", "ultratax-xlsx", "cch-csv", "lacerte-csv", "proconnect-csv", "drake-csv", "taxact-csv",
+    ]);
+    for (const item of reviewed.workspace.formats) {
+      const exported = await fetch(base + "/api/export", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ format: item.format }),
+      });
+      expect(exported.ok).toBe(true);
+      const download = await fetch(base + "/download");
+      expect(download.ok).toBe(true);
+      expect(download.headers.get("content-disposition")).toMatch(/attachment/);
+      expect((await download.arrayBuffer()).byteLength).toBeGreaterThan(20);
+    }
   });
 
   it("reports a review error when the business name is missing", async () => {

@@ -194,7 +194,7 @@ export {
   type LoadedSheet,
   type SheetTable,
 } from "./intake/index.js";
-export { startTaxExportUi, workspaceListenUrl, isWorkspaceLoopback, resolveWorkspacePort, type TaxExportUiHandle } from "./ui/start.js";
+export { startTaxExportUi, closeActiveTaxExportUi, workspaceListenUrl, isWorkspaceLoopback, resolveWorkspacePort, type TaxExportUiHandle } from "./ui/start.js";
 export {
   computeChangelogDelta,
   changelogDeltaHasNotes,

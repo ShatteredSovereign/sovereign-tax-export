@@ -57,7 +57,7 @@ src/
     feedback.ts        # Interactive-only redacted GitHub issue URL helper (silent in CI/pipes)
     commands.ts        # export, validate, taxonomy, check-update, help handlers
     expansion-args.ts  # diagnose / k1-import / k1-export parsers with unknown-flag rejection
-    expansion-commands.ts # diagnose / k1-import / k1-export handlers
+    expansion-commands.ts # diagnose / k1-import / k1-export / ui handlers
     help.ts            # CLI --help text, injectable I/O contract, K-1 and diagnostics usage
     index.ts           # Pure runCli(argv, io) entry point
   bin.ts               # Thin Node executable wrapper (sovereign-tax-export / ste)

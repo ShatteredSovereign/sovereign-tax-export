@@ -4,7 +4,8 @@
 import { fail } from "../errors.js";
 import type { SheetTable } from "./csv-table.js";
 import { amountsFromColumns, inferAccountClass, type IntakeAccount } from "./accounts.js";
-import { cellAt, mapSheetHeaders } from "./headers.js";
+import { cellAt, looksLikeTransactions, mapSheetHeaders } from "./headers.js";
+import { parseTransactionTable } from "./transactions.js";
 
 function requireAccountColumns(columns: ReadonlyMap<string, number>): void {
   if (!columns.has("accountNumber") && !columns.has("accountName")) {
@@ -35,6 +36,18 @@ function rowAccount(row: readonly string[], columns: ReadonlyMap<string, number>
     creditCents: amounts.creditCents,
     category: cellAt(row, columns, "category"),
   };
+}
+
+/** Chooses trial-balance or transaction parsing from the sheet headers. */
+export function accountsFromSheet(table: SheetTable): {
+  readonly source: "trial-balance" | "transactions";
+  readonly accounts: readonly IntakeAccount[];
+} {
+  const columns = mapSheetHeaders(table.headers);
+  if (looksLikeTransactions(columns)) {
+    return { source: "transactions", accounts: parseTransactionTable(table) };
+  }
+  return { source: "trial-balance", accounts: parseTrialBalanceTable(table) };
 }
 
 /** Parses a trial-balance table into intake accounts. */

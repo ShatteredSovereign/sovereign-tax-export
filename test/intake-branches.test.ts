@@ -10,6 +10,7 @@ import {
   suggestAccountCategories,
   type CliIo,
 } from "../src/index.js";
+import { closeActiveTaxExportUi } from "../src/ui/start.js";
 import { assertByteCap, assertPositiveCap } from "../src/intake/limits.js";
 import { firstSheetPath, parseSheetGrid } from "../src/intake/xlsx-xml.js";
 import { readZipMembers } from "../src/intake/zip-read.js";
@@ -93,6 +94,10 @@ describe("intake branch coverage", () => {
     const match = mem.stdout.join("").match(/127\.0\.0\.1:(\d+)/);
     expect(match).not.toBeNull();
     const port = match?.[1] ?? "0";
-    expect(await (await fetch("http://127.0.0.1:" + port + "/health")).text()).toBe("ok");
+    try {
+      expect(await (await fetch("http://127.0.0.1:" + port + "/health")).text()).toBe("ok");
+    } finally {
+      await closeActiveTaxExportUi();
+    }
   });
 });
